@@ -276,6 +276,9 @@ const KEY='cromos-ef-2627';
 let S={counts:{},packs:[],packSize:5,updatedAt:0};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.counts)S=Object.assign(S,r)}catch(e){}
 const cnt=n=>S.counts[n]|0;
+// Estado tirado das fotos da caderneta (12/12/2026): estes são os espaços vazios; todos os outros estão colados.
+const FALTAM_FOTOS=[10,17,22,32,51,54,65,69,77,84,89,95,113,114,118,119,122,124,126,134,152,153,161,176,179,180,181,186,197,207,212,214,220,221,223,224,228,229,231,232,233,234,235,237,240];
+function seedFromPhotos(){if(S.seeded)return false;const f=new Set(FALTAM_FOTOS);for(let n=1;n<=240;n++)if(!f.has(n)&&!(S.counts[n]|0))S.counts[n]=1;S.seeded=1;return true}
 let db=null,docRef=null,saveT=null;
 function persist(remote=true){
  S.updatedAt=Date.now();
@@ -439,11 +442,11 @@ document.getElementById('ps').addEventListener('change',()=>{persist();renderSta
 
 // ---------- backup ----------
 const bk=document.getElementById('bk'),bkMsg=document.getElementById('bkMsg');
-const exportCode=()=>JSON.stringify({v:1,counts:S.counts,packs:S.packs,packSize:S.packSize});
+const exportCode=()=>JSON.stringify({v:1,counts:S.counts,packs:S.packs,packSize:S.packSize,seeded:1});
 document.getElementById('bkCopy').onclick=()=>{bk.value=exportCode();copy(bk.value,'Código copiado')};
-document.getElementById('bkLoad').onclick=()=>{try{const r=JSON.parse(bk.value);if(!r.counts)throw 0;S.counts=r.counts;S.packs=r.packs||[];S.packSize=r.packSize||5;persist();renderAll();bkMsg.textContent='Reposto.'}catch(e){bkMsg.textContent='Código inválido.'}};
+document.getElementById('bkLoad').onclick=()=>{try{const r=JSON.parse(bk.value);if(!r.counts)throw 0;S.counts=r.counts;S.packs=r.packs||[];S.packSize=r.packSize||5;S.seeded=1;persist();renderAll();bkMsg.textContent='Reposto.'}catch(e){bkMsg.textContent='Código inválido.'}};
 let resetArm=0;
-document.getElementById('reset').onclick=e=>{if(!resetArm){resetArm=1;e.target.textContent='Tens a certeza? Toca outra vez';setTimeout(()=>{resetArm=0;e.target.textContent='Apagar tudo'},4000);return}S.counts={};S.packs=[];persist();renderAll();bkMsg.textContent='Tudo apagado.';resetArm=0;e.target.textContent='Apagar tudo'};
+document.getElementById('reset').onclick=e=>{if(!resetArm){resetArm=1;e.target.textContent='Tens a certeza? Toca outra vez';setTimeout(()=>{resetArm=0;e.target.textContent='Apagar tudo'},4000);return}S.counts={};S.packs=[];S.seeded=1;persist();renderAll();bkMsg.textContent='Tudo apagado.';resetArm=0;e.target.textContent='Apagar tudo'};
 
 // ---------- geral ----------
 const toastEl=document.getElementById('toast');let tT;
@@ -454,6 +457,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))show(h);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))show(h)});
 document.getElementById('ps').value=S.packSize||5;
+if(seedFromPhotos())persist(false);
 renderDisp();renderAll();
 
 // ---------- app offline ----------
@@ -467,8 +471,8 @@ if(window.claude&&claude.use){(async()=>{try{
  db=d;docRef=db.doc('data/users/'+id+'/caderneta');
  const timer=setTimeout(()=>syncMsg('Guardado neste aparelho'),10000);
  const snap=await docRef.get();clearTimeout(timer);
- if(snap.exists){const r=snap.data();if((r.updatedAt||0)>(S.updatedAt||0)){S=Object.assign({counts:{},packs:[],packSize:5},JSON.parse(JSON.stringify(r)));persist(false);document.getElementById('ps').value=S.packSize||5;renderAll()}else if((r.updatedAt||0)<(S.updatedAt||0)){persist()}}
- else if(!snap.metadata||snap.metadata.fromCache===false){if(S.updatedAt)persist()}
+ if(snap.exists){const r=snap.data();if((r.updatedAt||0)>(S.updatedAt||0)){S=Object.assign({counts:{},packs:[],packSize:5},JSON.parse(JSON.stringify(r)));if(seedFromPhotos())persist();else persist(false);document.getElementById('ps').value=S.packSize||5;renderAll()}else if((r.updatedAt||0)<(S.updatedAt||0)){persist()}}
+ else if(!snap.metadata||snap.metadata.fromCache===false){persist()}
  syncMsg('Guardado na tua conta');
 }catch(e){syncMsg('Guardado neste aparelho')}})()}
 }
