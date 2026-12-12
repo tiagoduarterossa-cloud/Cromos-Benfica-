@@ -2,9 +2,17 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cromos Escolas de Futebol</title>
 <meta name="claude:search" content="Gestor de caderneta de cromos de uma escola de futebol, época 2026-2027, com 240 cromos organizados por turma. Marca os cromos colados, regista saquetas com um teclado numérico, vê repetidos e faltas, prepara trocas com amigos e consulta estatísticas de progresso. Visual vermelho e branco, tipo caderneta de cromos.">
+<meta name="theme-color" content="#e30613">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cromos">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -16,7 +24,7 @@ h1,h2,h3,.num,.big{font-family:Oswald,Impact,sans-serif;font-weight:700;line-hei
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{background:var(--red);color:#fff;padding:18px 16px 0;position:relative;overflow:hidden}
+header{background:var(--red);color:#fff;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));position:relative;overflow:hidden}
 header::after{content:"";position:absolute;right:-60px;top:-40px;width:260px;height:340px;border-left:2px solid #fff4;border-right:2px solid #fff3;transform:skewX(-18deg);pointer-events:none}
 .wrap{max-width:1100px;margin:0 auto}
 .top{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
@@ -33,7 +41,7 @@ header p{margin:2px 0 0;opacity:.9;font-size:14px}
 nav{display:flex;gap:4px;overflow-x:auto}
 nav button{flex:1 0 auto;background:none;border:0;color:#fff;padding:12px 14px;font-family:Oswald;font-size:17px;border-radius:12px 12px 0 0;opacity:.85;min-height:44px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--red2);opacity:1}
-main{padding:16px}
+main{padding:16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 .view{display:none}.view.on{display:block}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
@@ -447,6 +455,9 @@ const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))s
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))show(h)});
 document.getElementById('ps').value=S.packSize||5;
 renderDisp();renderAll();
+
+// ---------- app offline ----------
+if('serviceWorker' in navigator&&location.protocol=='https:'&&!location.hostname.endsWith('claude.ai')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
 // ---------- sincronizar com a conta (quando disponível) ----------
 if(window.claude&&claude.use){(async()=>{try{
