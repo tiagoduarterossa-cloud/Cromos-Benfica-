@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cromos Escolas de Futebol</title>
+<meta name="claude:search" content="Gestor de caderneta de cromos de uma escola de futebol, época 2026-2027, com 240 cromos organizados por turma. Marca os cromos colados, regista saquetas com um teclado numérico, vê repetidos e faltas, prepara trocas com amigos e consulta estatísticas de progresso. Visual vermelho e branco, tipo caderneta de cromos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#121012);--card:light-dark(#fff,#1d1a1c);--ink:light-dark(#141214,#f2eeee);--mute:light-dark(#6b6468,#a69ea2);--line:light-dark(#e2dddb,#332e31);--red:#e30613;--red2:light-dark(#b8000f,#ff4652);--gold:#f2c230;--ok:light-dark(#0f7a3a,#3fcf7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.big{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:18px 16px 0;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-60px;top:-40px;width:260px;height:340px;border-left:2px solid #fff4;border-right:2px solid #fff3;transform:skewX(-18deg);pointer-events:none}
+.wrap{max-width:1100px;margin:0 auto}
+.top{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:clamp(30px,7vw,48px);letter-spacing:.5px}
+header p{margin:2px 0 0;opacity:.9;font-size:14px}
+.score{text-align:right}
+.score .big{font-size:clamp(44px,12vw,72px)}
+.score small{font-size:14px;opacity:.9}
+.bar{height:10px;background:#fff3;border-radius:6px;overflow:hidden;margin:12px 0 0}
+.bar i{display:block;height:100%;background:#fff;border-radius:6px;transition:width .4s}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px}
+.kpi{background:#0002;border-radius:10px;padding:6px 12px;font-size:14px}
+.kpi b{font-family:Oswald;font-size:20px;margin-right:4px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:1 0 auto;background:none;border:0;color:#fff;padding:12px 14px;font-family:Oswald;font-size:17px;border-radius:12px 12px 0 0;opacity:.85;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--red2);opacity:1}
+main{padding:16px}
+.view{display:none}.view.on{display:block}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{flex:1 1 200px;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;font-size:16px;min-height:44px}
+.mode{display:flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.mode button{border:0;background:var(--card);padding:8px 14px;min-height:40px;font-weight:700}
+.mode button[aria-pressed=true]{background:var(--red);color:#fff}
+.mode button.minus[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+section.t{margin:0 0 26px}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px solid var(--red);padding-bottom:6px;margin-bottom:10px}
+.th h2{font-size:26px;color:var(--red2)}
+.th span{color:var(--mute);font-size:14px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.c{position:relative;border:2px dashed var(--line);background:var(--card);border-radius:10px;padding:8px 8px 9px;text-align:left;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .08s}
+.c:active{transform:scale(.96)}
+.c .num{font-size:24px;color:var(--red2)}
+.c .nm{font-size:12.5px;line-height:1.2;font-weight:600;color:var(--mute)}
+.c.have{border:2px solid var(--red);background:var(--red);color:#fff}
+.c.have .num,.c.have .nm{color:#fff}
+.c.rare{border-color:var(--gold)}
+.c.rare.have{background:linear-gradient(135deg,#b8000f,var(--red) 60%,#f2c230 160%);border-color:var(--gold)}
+.c .tag{position:absolute;top:6px;right:6px;font-size:11px;font-weight:700;background:var(--gold);color:#141214;border-radius:6px;padding:1px 6px}
+.c .rep{position:absolute;top:6px;right:6px;font-family:Oswald;font-size:14px;background:#fff;color:var(--red);border-radius:999px;padding:0 8px;line-height:22px}
+.c .star{color:var(--gold)}
+.empty{color:var(--mute);padding:20px 0}
+.panel{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px;border:1px solid var(--line)}
+.panel h3{font-size:22px;margin-bottom:8px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.pack{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.pack{grid-template-columns:minmax(0,1fr)}}
+.disp{font-family:Oswald;font-size:56px;text-align:center;background:var(--bg);border-radius:12px;padding:6px;min-height:84px;color:var(--red2)}
+.disp small{display:block;font-family:Barlow;font-size:14px;color:var(--mute);min-height:21px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.keys button{min-height:58px;border:0;border-radius:12px;background:var(--bg);font-family:Oswald;font-size:26px}
+.keys .add{background:var(--red);color:#fff;font-size:20px}
+.pend{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;margin:10px 0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 6px 4px 12px;font-weight:700;background:var(--bg);border:2px solid var(--line)}
+.pill.new{border-color:var(--ok);color:var(--ok)}
+.pill.dup{border-color:var(--mute)}
+.pill button{border:0;background:none;width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1}
+.btn{border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;padding:12px 18px;min-height:48px;font-size:16px}
+.btn.alt{background:var(--ink);color:var(--bg)}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea{width:100%;min-height:90px;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font-size:16px;resize:vertical}
+.list{font-family:Oswald;font-size:17px;line-height:1.7;word-spacing:4px}
+.list b{color:var(--red2)}
+.sel{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sel button{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;min-height:44px;font-family:Oswald;font-size:17px}
+.sel button[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat .big{font-size:38px;color:var(--red2)}
+.stat div:last-child{font-size:14px;color:var(--mute);font-weight:600}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.br .tr{height:16px;background:var(--bg);border-radius:8px;overflow:hidden}
+.br .tr i{display:block;height:100%;background:var(--red);border-radius:8px}
+.br .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.br.done .tr i{background:var(--ok)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;transition:transform .25s;z-index:9;max-width:90vw}
+.toast.on{transform:translateX(-50%)}
+.sync{font-size:12px;opacity:.85}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Escolas de Futebol</h1>
+    <p>Caderneta oficial 2026-2027 · Estádio · 10+</p>
+    <p class="sync" id="sync">Guardado neste aparelho</p>
+   </div>
+   <div class="score"><div class="big" id="sc">0/240</div><small id="pc">0% completa</small></div>
+  </div>
+  <div class="bar"><i id="bar" style="width:0"></i></div>
+  <div class="kpis" id="kpis"></div>
+  <nav role="tablist">
+   <button role="tab" data-v="album" aria-selected="true">Caderneta</button>
+   <button role="tab" data-v="pack" aria-selected="false">Saqueta</button>
+   <button role="tab" data-v="trade" aria-selected="false">Trocas</button>
+   <button role="tab" data-v="stats" aria-selected="false">Estatísticas</button>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+
+<div class="view on" id="v-album">
+ <div class="tools">
+  <input class="search" id="q" type="search" placeholder="Procurar nome ou número" aria-label="Procurar">
+  <div class="mode" role="group" aria-label="Ao tocar">
+   <button id="mPlus" aria-pressed="true">+ Colar</button>
+   <button id="mMinus" class="minus" aria-pressed="false">− Tirar</button>
+  </div>
+ </div>
+ <div class="tools" id="filters">
+  <button class="chip" data-f="all" aria-pressed="true">Todos</button>
+  <button class="chip" data-f="miss" aria-pressed="false">Faltam</button>
+  <button class="chip" data-f="have" aria-pressed="false">Tenho</button>
+  <button class="chip" data-f="dup" aria-pressed="false">Repetidos</button>
+  <button class="chip" data-f="rare" aria-pressed="false">Raros</button>
+ </div>
+ <div id="album"></div>
+</div>
+
+<div class="view" id="v-pack">
+ <div class="pack">
+  <div class="panel">
+   <h3>Abrir saqueta</h3>
+   <p class="hint">Escreve o número de cada cromo e carrega em Juntar. No fim, Guardar saqueta.</p>
+   <div class="disp" id="disp">–<small></small></div>
+   <div class="keys" id="keys"></div>
+  </div>
+  <div class="panel">
+   <h3>Nesta saqueta</h3>
+   <div class="pend" id="pend"><span class="hint">Ainda nada.</span></div>
+   <div class="row">
+    <button class="btn" id="savePack" disabled>Guardar saqueta</button>
+    <button class="btn ghost" id="clearPack">Limpar</button>
+   </div>
+   <h3 style="margin-top:22px">Últimas saquetas</h3>
+   <div id="log" class="hint">Nenhuma saqueta registada.</div>
+   <div class="row" style="margin-top:8px"><button class="btn ghost" id="undoPack" disabled>Desfazer a última</button></div>
+  </div>
+ </div>
+</div>
+
+<div class="view" id="v-trade">
+ <div class="panel">
+  <h3>As minhas listas</h3>
+  <p class="hint">Copia e manda ao teu amigo por mensagem.</p>
+  <p><b>Repetidos para trocar</b> <span id="dupN"></span></p>
+  <div class="list" id="dupList"></div>
+  <p><b>Faltam-me</b> <span id="missN"></span></p>
+  <div class="list" id="missList"></div>
+  <div class="row" style="margin-top:12px">
+   <button class="btn" id="cpDup">Copiar repetidos</button>
+   <button class="btn alt" id="cpMiss">Copiar faltas</button>
+   <button class="btn ghost" id="cpBoth">Copiar as duas</button>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>Trocar com um amigo</h3>
+  <p class="hint">Cola aqui as listas do teu amigo (só os números, com espaços ou vírgulas).</p>
+  <label for="fDup"><b>Repetidos do amigo</b></label>
+  <textarea id="fDup" placeholder="ex: 3, 17, 45, 102, 225"></textarea>
+  <label for="fMiss"><b>Faltas do amigo</b> (opcional)</label>
+  <textarea id="fMiss" placeholder="ex: 8, 22, 84, 130"></textarea>
+  <div id="match"></div>
+ </div>
+</div>
+
+<div class="view" id="v-stats">
+ <div class="stats" id="kstats"></div>
+ <div class="panel">
+  <h3>Onde faltam mais</h3>
+  <p class="hint">Turmas ordenadas pelo que falta.</p>
+  <div id="byT"></div>
+ </div>
+ <div class="panel">
+  <h3>Cromos raros (Best Of)</h3>
+  <div id="rares"></div>
+ </div>
+ <div class="panel">
+  <h3>Os que mais te saem</h3>
+  <div id="topDup"></div>
+ </div>
+ <div class="panel">
+  <h3>Quantas saquetas faltam?</h3>
+  <div class="row"><label for="ps">Cromos por saqueta</label>
+   <input id="ps" type="number" min="1" max="20" value="5" style="width:80px;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px;font-size:16px"></div>
+  <div id="est" style="margin-top:10px"></div>
+ </div>
+ <div class="panel">
+  <details>
+   <summary>Cópia de segurança</summary>
+   <p class="hint">Copia este código e guarda-o. Para recuperar, cola-o e carrega em Repor.</p>
+   <textarea id="bk"></textarea>
+   <div class="row" style="margin-top:8px">
+    <button class="btn alt" id="bkCopy">Copiar código</button>
+    <button class="btn ghost" id="bkLoad">Repor deste código</button>
+    <button class="btn ghost" id="reset">Apagar tudo</button>
+   </div>
+   <p class="hint" id="bkMsg"></p>
+  </details>
+ </div>
+</div>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const TURMAS=[
+ ['4D',1,'Afonso Monteiro|Amadu Baldé|Arthur Oto|Asad Tayob|Bryan Medeiros|Calebe Ferreira|Cauã Penha|Francisco Ferreira|Francisco Soeiro|Gabriel Fonseca|Guilherme Borges|Henrique Simões|Lindon Ntonha|Lourenço Valente|Lucca Monteiro|Nico Carvalho|Rafael Santos|Rodrigo Inácio|Shalom Chuva|Tiago Nunes|Tomás Matos|Vasco Maia'],
+ ['12D',23,'Ashley Quipaca|Bernardo Queirós|Deo Kam|Filipe Joaquim|Francisco Osório|Gonçalo Barros|Gonçalo Faleiro|João Matos|João Pereira|Konstantin Shashukov|Leandro Santos|Luan Cruz|Martim Nobre|Martim Ramos|Martim Sousa|Nael Karsenty|Otchali Lordson|Pedro Fung|Pedro Pereira|Ruan Passos|Santiago Simões|Santiago Sousa|Vicente Dinis'],
+ ['20D',46,'Afonso Marques|António Landeiro|Daniel Henriques|David Sousa|Duarte Guerra|Duarte Prazeres|Gabriel Dias|Guilherme Castro|Ilia Shubnikov|Ivan Tito|Jason Luz|Juan Rendall|Krank Carvalho|Lucas Tavares|Muhammad Hadi|Ousmane Dione|Pelásio Muata|Rui Mingas|Samar Diyali|Shubhrashu Shahi|Srarfi Ismail'],
+ ['32D',67,'Afonso Miranda|Alexandre Lopes|Alexandre Morais|Anderson Lomba|Dário Lopes|Francisco Jacinto|Jinfeng Chen|Leonid Nikitchenko|Lucas Andrade|Manuel Carvalho|Mário Bento|Rafael Brito|Rafael Curto|Rafael Lugão|Ramilson Miguel|Ravidson Correia|Rodrigo Carvalho|Tiago Rossa|Tiago Vaz|Zein Anifo'],
+ ['35E',87,'Artur Ferreira|Bernardo Sousa|Carlos Simões|Diogo Silva|Enzo Gonçalves|Fábio Semedo|Francisco Chagas|Francisco Pardal|Gonçalo Camões|Gustavo Correia|Ivo Yang|Jaime Louro|Manukovskii Roman|Martin Silva|Miguel Congo|Pedro Fati|Pedro Silva|Pedro Ventura|Stivandro Kamavo|Tigran Sahakyan|Tomás Lopes|Valter Púcuta|Vicente Wu'],
+ ['45E',110,'Achille Ducret|Afonso Carneiro|Alexsandro Cumbassa|Antonio Janjob|Arthur Arede|Daniel Pervaiz|Denzel Gomes|Dinis Carneiro|Diogo Barreto|Diogo Prazeres|Diyan Dhakal|Erickson Correia|Luca Vital-Dias|Lucas Moura|Mamadu Cumbassa|Marcelo Pires|Matias Bodna|Miguel Marinheiro|Miguel Moreira|Miguel Silva|Vinnyker Silva'],
+ ['34F+40F',131,'Ana Martins|Catarina Alves|Catarina Silva|Constança Simão|Inês Simões|Júlia Pimenta|Laís Espíndola|Lara Mendes|Madalena Almeida|Margarida Ferreira|Maria Castanheira|Maria Mendes|Maria Silva|Matilde Castro|Matilde Pinto|Vitalina Oliinyk'],
+ ['GR',147,'Afonso Rodrigues|Aleksandr Dylda|Arseniy Popkov|Arthur Alemany|Demid Lubanets|Diogo Henriques|Duarte Afonso|Florian Aranega-Jackson|Gustavo Laires|Lourenço Simões|Manuel Monteiro|Manuel Saleiro|Manuel Sousa|Martim Ramos|Massiha Bassirzadeh|Pedro Fernandes|Rafael Pereira|Tales Caselli|Timur Gorbach|Valentim Nunes|Vasco Serra'],
+ ['36SM+44SM',168,'Acácio Neto|Heitor Gomes|João Abreu|João Silva|José Cabral|Mário Luz|Miqueias Silva|Nuno Catão|Nuno Fernandes|Nuno Guerreiro|Pedro Pinto|Ricardo Falé|Salvador Lourenço|Sérgio Leal|Sérgio Taveira'],
+ ['S14-15',183,'Arley Martins|Arthur Maximo|Daniel Carvalho|Davi Monteiro|David Zangão|Derrick Duarte|Djenane Wassim|Duarte Rosa|Enzo Vale|Flávio Pina|Gabriel Bandeira|Gleb Lubanets|Jack Smythe|João Silva|Martim Figueiredo|Rafael Dinis|Tiago Monteiro|Vasco Galvão|Vicente Pinto'],
+ ['C14-15',202,'Afonso Tavares|Alex Nanque|Alexander Bonde|Diego Borges|Diego Cravid|Eusébio Rodrigues|Francisco Afonso|Francisco Alves|Francisco Camilo|Jayson Semedo|João Castelo|Kelsonn Silva|Luaty Francisco|Miguel Pinto|Miron Gorokhovskii|Nicolas Machado|Pedro Coutinho|Rafael Monteiro|Théo Gomes']
+];
+const CAT=['Melhor aceleração','Mais ágil','Melhor drible','Melhor salto vertical'];
+// Best Of: [grupo, início, [nome conhecido ou palpite com "?"]]
+const BEST=[
+ ['Turmas D',221,['?Krank Carvalho','Konstantin Shashukov','?Ramilson Miguel','?Santiago Simões']],
+ ['Turmas E',225,['Ivo Yang','Marcelo Pires','Diogo Barreto','?Daniel Pervaiz']],
+ ['Turmas F',229,['?Laís Espíndola','Inês Simões','?Vitalina Oliinyk','?Vitalina Oliinyk']],
+ ['S14-15',233,['?Enzo Vale','?Gleb Lubanets','?Gleb Lubanets','Arley Martins']],
+ ['C14-15',237,['?Jayson Semedo ou Nicolas Machado','Diego Borges','Nicolas Machado','?Diego Borges ou Kelsonn Silva']]
+];
+const ME=84;
+const C=[];// {n,name,g,rare,cat,guess}
+const GROUPS=[];
+for(const [t,s,names] of TURMAS){const ns=names.split('|');GROUPS.push({id:t,title:'Turma '+t,from:s,to:s+ns.length-1});ns.forEach((nm,i)=>C[s+i]={n:s+i,name:nm,g:t})}
+for(const [g,s,arr] of BEST){GROUPS.push({id:'BO '+g,title:'Best Of · '+g,from:s,to:s+3,rare:1});arr.forEach((v,i)=>{const guess=v[0]=='?';C[s+i]={n:s+i,name:guess?'':v,guess:guess?v.slice(1):'',cat:CAT[i],g:'BO '+g,rare:1}})}
+const N=240;
+const pad=n=>String(n).padStart(3,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label=c=>c.rare?(c.name||'Raro · '+c.cat):c.name;
+
+// ---------- estado ----------
+const KEY='cromos-ef-2627';
+let S={counts:{},packs:[],packSize:5,updatedAt:0};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.counts)S=Object.assign(S,r)}catch(e){}
+const cnt=n=>S.counts[n]|0;
+let db=null,docRef=null,saveT=null;
+function persist(remote=true){
+ S.updatedAt=Date.now();
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(remote&&docRef){clearTimeout(saveT);saveT=setTimeout(()=>docRef.set(JSON.parse(JSON.stringify(S))).then(()=>syncMsg('Guardado na tua conta')).catch(()=>syncMsg('Guardado neste aparelho (sem ligação à conta)')),700)}
+}
+const syncEl=document.getElementById('sync');
+const syncMsg=t=>syncEl.textContent=t;
+function setCount(n,v){v=Math.max(0,v|0);if(v)S.counts[n]=v;else delete S.counts[n]}
+
+// ---------- contas ----------
+function totals(){let have=0,dup=0,dupKinds=0;for(let n=1;n<=N;n++){const k=cnt(n);if(k)have++;if(k>1){dup+=k-1;dupKinds++}}return{have,miss:N-have,dup,dupKinds}}
+function missing(){const a=[];for(let n=1;n<=N;n++)if(!cnt(n))a.push(n);return a}
+function dups(){const a=[];for(let n=1;n<=N;n++)if(cnt(n)>1)a.push(n);return a}
+function parseNums(t){return (t.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=N)}
+
+// ---------- cabeçalho ----------
+function renderHead(){
+ const t=totals();
+ document.getElementById('sc').textContent=t.have+'/'+N;
+ const p=Math.round(t.have/N*100);
+ document.getElementById('pc').textContent=p+'% completa';
+ document.getElementById('bar').style.width=(t.have/N*100)+'%';
+ document.getElementById('kpis').innerHTML=`<span class="kpi"><b>${t.miss}</b>faltam</span><span class="kpi"><b>${t.dup}</b>repetidos</span><span class="kpi"><b>${S.packs.length}</b>saquetas</span>`;
+}
+
+// ---------- caderneta ----------
+let filter='all',mode=1;
+const albumEl=document.getElementById('album');
+function cardHTML(c){
+ const k=cnt(c.n),cls=['c'];if(k)cls.push('have');if(c.rare)cls.push('rare');
+ const badge=k>1?`<span class="rep">+${k-1}</span>`:(c.rare&&!k?'<span class="tag">Raro</span>':'');
+ const nm=c.rare?(c.name?esc(c.name)+'<br>':'')+esc(c.cat):esc(c.name);
+ const star=c.n==ME?' <span class="star">★</span>':'';
+ return `<button class="${cls.join(' ')}" data-n="${c.n}" aria-label="${pad(c.n)} ${esc(label(c))}, ${k?'tenho '+k:'falta'}"><span class="num">${pad(c.n)}${star}</span>${badge}<span class="nm">${nm}</span></button>`;
+}
+function renderAlbum(){
+ const q=document.getElementById('q').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+ let out='';
+ for(const g of GROUPS){
+  const list=[];let gh=0;
+  for(let n=g.from;n<=g.to;n++){const c=C[n],k=cnt(n);if(k)gh++;
+   if(filter=='miss'&&k)continue;if(filter=='have'&&!k)continue;if(filter=='dup'&&k<2)continue;if(filter=='rare'&&!c.rare)continue;
+   if(q){const hay=(pad(n)+' '+n+' '+label(c)+' '+(c.guess||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(!hay.includes(q))continue}
+   list.push(cardHTML(c))}
+  if(!list.length)continue;
+  const tot=g.to-g.from+1;
+  out+=`<section class="t"><div class="th"><h2>${esc(g.title)}</h2><span>${gh}/${tot}${gh==tot?' · completa':''}</span></div><div class="grid">${list.join('')}</div></section>`;
+ }
+ albumEl.innerHTML=out||'<p class="empty">Nada para mostrar com este filtro.</p>';
+}
+albumEl.addEventListener('click',e=>{
+ const b=e.target.closest('.c');if(!b)return;
+ const n=+b.dataset.n,before=cnt(n);
+ if(mode<0&&!before)return;
+ setCount(n,before+mode);persist();
+ b.outerHTML=cardHTML(C[n]);
+ renderHead();
+ if(mode>0&&!before)toast(pad(n)+' colado!');
+});
+document.getElementById('q').addEventListener('input',renderAlbum);
+document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;for(const x of document.querySelectorAll('#filters .chip'))x.setAttribute('aria-pressed',x==b);renderAlbum()});
+const mP=document.getElementById('mPlus'),mM=document.getElementById('mMinus');
+mP.onclick=()=>{mode=1;mP.setAttribute('aria-pressed',true);mM.setAttribute('aria-pressed',false)};
+mM.onclick=()=>{mode=-1;mM.setAttribute('aria-pressed',true);mP.setAttribute('aria-pressed',false)};
+
+// ---------- saqueta ----------
+let typed='',pend=[];
+const dispEl=document.getElementById('disp');
+document.getElementById('keys').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','Juntar'].map(k=>`<button data-k="${k}" class="${k=='Juntar'?'add':''}" aria-label="${k=='⌫'?'Apagar':k}">${k}</button>`).join('');
+function renderDisp(){const n=+typed;const c=C[n];dispEl.innerHTML=(typed?esc(typed):'–')+`<small>${c?esc(label(c))+(cnt(n)?' · já tens':' · novo!'):typed?'número inválido':''}</small>`}
+function addTyped(){const n=+typed;if(!C[n]){typed='';renderDisp();return}pend.push(n);typed='';renderDisp();renderPend()}
+document.getElementById('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(k=='⌫')typed=typed.slice(0,-1);else if(k=='Juntar'){addTyped();return}else if(typed.length<3)typed+=k;renderDisp()});
+document.addEventListener('keydown',e=>{if(!document.getElementById('v-pack').classList.contains('on')||e.target.matches('input,textarea'))return;
+ if(/^\d$/.test(e.key)&&typed.length<3){typed+=e.key;renderDisp()}else if(e.key=='Backspace'){typed=typed.slice(0,-1);renderDisp()}else if(e.key=='Enter'){addTyped()}});
+function renderPend(){
+ const el=document.getElementById('pend');
+ if(!pend.length){el.innerHTML='<span class="hint">Ainda nada.</span>'}else{
+  const seen={};
+  el.innerHTML=pend.map((n,i)=>{const isNew=!cnt(n)&&!seen[n];seen[n]=1;return `<span class="pill ${isNew?'new':'dup'}">${pad(n)}${isNew?' novo':''}<button data-i="${i}" aria-label="Tirar ${pad(n)}">×</button></span>`}).join('');
+ }
+ document.getElementById('savePack').disabled=!pend.length;
+}
+document.getElementById('pend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pend.splice(+b.dataset.i,1);renderPend()});
+document.getElementById('clearPack').onclick=()=>{pend=[];typed='';renderDisp();renderPend()};
+document.getElementById('savePack').onclick=()=>{
+ if(!pend.length)return;
+ let nw=0;for(const n of pend){if(!cnt(n))nw++;setCount(n,cnt(n)+1)}
+ S.packs.push({t:Date.now(),c:pend.slice()});if(S.packs.length>400)S.packs.shift();
+ persist();toast(`Saqueta guardada: ${nw} novo${nw==1?'':'s'}, ${pend.length-nw} repetido${pend.length-nw==1?'':'s'}`);
+ pend=[];renderPend();renderAll();
+};
+document.getElementById('undoPack').onclick=()=>{const p=S.packs.pop();if(!p)return;for(const n of p.c)setCount(n,cnt(n)-1);persist();toast('Última saqueta desfeita');renderAll()};
+function renderLog(){
+ const el=document.getElementById('log');
+ const last=S.packs.slice(-6).reverse();
+ el.innerHTML=last.length?last.map(p=>{const d=new Date(p.t);return `<div>${d.toLocaleDateString('pt-PT')} ${d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} · ${p.c.map(pad).join(' ')}</div>`}).join(''):'Nenhuma saqueta registada.';
+ document.getElementById('undoPack').disabled=!S.packs.length;
+}
+
+// ---------- trocas ----------
+const dupTxt=()=>dups().map(n=>cnt(n)>2?`${n}(x${cnt(n)-1})`:String(n)).join(', ');
+const missTxt=()=>missing().join(', ');
+function renderTrade(){
+ const d=dups(),m=missing();
+ document.getElementById('dupN').textContent=`(${d.length} diferentes, ${totals().dup} no total)`;
+ document.getElementById('missN').textContent=`(${m.length})`;
+ document.getElementById('dupList').innerHTML=d.length?d.map(n=>cnt(n)>2?`<b>${pad(n)}</b>×${cnt(n)-1}`:pad(n)).join(' '):'<span class="hint">Ainda sem repetidos.</span>';
+ document.getElementById('missList').innerHTML=m.length?m.map(n=>C[n].rare?`<b>${pad(n)}</b>`:pad(n)).join(' '):'<span class="hint">Não falta nada. Caderneta completa!</span>';
+ renderMatch();
+}
+let give=new Set(),get=new Set(),lastKey='';
+function renderMatch(){
+ const fd=[...new Set(parseNums(document.getElementById('fDup').value))],fm=[...new Set(parseNums(document.getElementById('fMiss').value))];
+ const el=document.getElementById('match');
+ if(!fd.length&&!fm.length){el.innerHTML='';return}
+ const canGet=fd.filter(n=>!cnt(n)),canGive=fm.filter(n=>cnt(n)>1);
+ const key=canGet.join()+'|'+canGive.join();
+ if(key!=lastKey){get=new Set(canGet);give=new Set(canGive);lastKey=key}
+ const sel=(arr,set,w)=>arr.length?`<div class="sel">${arr.map(n=>`<button data-w="${w}" data-n="${n}" aria-pressed="${set.has(n)}">${pad(n)}</button>`).join('')}</div>`:'<p class="hint">Nenhum.</p>';
+ el.innerHTML=`<h3 style="margin-top:14px">Ele tem e faltam-te (${canGet.length})</h3>${sel(canGet,get,'get')}`+
+  (fm.length?`<h3>Tens repetido e falta-lhe (${canGive.length})</h3>${sel(canGive,give,'give')}`:'')+
+  `<p class="hint">Toca para escolher. Troca justa: ${Math.min(canGet.length,canGive.length)} por ${Math.min(canGet.length,canGive.length)}.</p>
+  <div class="row"><button class="btn" id="doTrade" ${get.size||give.size?'':'disabled'}>Registar troca (recebo ${get.size}, dou ${give.size})</button></div>`;
+}
+document.getElementById('match').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id=='doTrade'){for(const n of get)setCount(n,cnt(n)+1);for(const n of give)setCount(n,cnt(n)-1);persist();toast(`Troca registada: +${get.size} / −${give.size}`);document.getElementById('fDup').value='';document.getElementById('fMiss').value='';lastKey='';renderAll();return}
+ const n=+b.dataset.n,set=b.dataset.w=='get'?get:give;set.has(n)?set.delete(n):set.add(n);renderMatch();
+});
+document.getElementById('fDup').addEventListener('input',renderMatch);
+document.getElementById('fMiss').addEventListener('input',renderMatch);
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast('Não deu para copiar. Seleciona o texto à mão.')}}
+document.getElementById('cpDup').onclick=()=>copy('Repetidos ('+dups().length+'): '+dupTxt(),'Repetidos copiados');
+document.getElementById('cpMiss').onclick=()=>copy('Faltam-me ('+missing().length+'): '+missTxt(),'Faltas copiadas');
+document.getElementById('cpBoth').onclick=()=>copy('Caderneta Escolas de Futebol 26/27\nRepetidos: '+dupTxt()+'\nFaltam-me: '+missTxt(),'Listas copiadas');
+
+// ---------- estatísticas ----------
+function H(m){let s=0;for(let k=1;k<=m;k++)s+=1/k;return s}
+function renderStats(){
+ const t=totals(),drawn=S.packs.reduce((a,p)=>a+p.c.length,0);
+ const fromPacks=S.packs.length?drawn:0;
+ let newIn=0;{const seen=new Set();for(const p of S.packs)for(const n of p.c){if(!seen.has(n))newIn++;seen.add(n)}}
+ const rH=GROUPS.filter(g=>g.rare).reduce((a,g)=>{for(let n=g.from;n<=g.to;n++)if(cnt(n))a++;return a},0);
+ const st=[[t.have,'colados'],[t.miss,'faltam'],[t.dup,'repetidos para trocar'],[rH+'/20','raros'],[S.packs.length,'saquetas abertas'],[fromPacks?Math.round((fromPacks-newIn)/fromPacks*100)+'%':'–','saíram repetidos']];
+ document.getElementById('kstats').innerHTML=st.map(([v,l])=>`<div class="stat"><div class="big">${v}</div><div>${l}</div></div>`).join('');
+ const rows=GROUPS.filter(g=>!g.rare).map(g=>{let h=0;for(let n=g.from;n<=g.to;n++)if(cnt(n))h++;const tot=g.to-g.from+1;return{g,h,tot,m:tot-h}}).sort((a,b)=>b.m-a.m||a.h/a.tot-b.h/b.tot);
+ document.getElementById('byT').innerHTML=rows.map(r=>`<div class="br ${r.m?'':'done'}"><span>${esc(r.g.title)}</span><span class="tr"><i style="width:${r.h/r.tot*100}%"></i></span><span class="v">${r.m?'faltam '+r.m:'✓'}</span></div>`).join('');
+ document.getElementById('rares').innerHTML=GROUPS.filter(g=>g.rare).map(g=>{const items=[];for(let n=g.from;n<=g.to;n++){const c=C[n];items.push(`<div class="br ${cnt(n)?'done':''}" style="grid-template-columns:3em minmax(0,1fr) 4.5em"><b>${pad(n)}</b><span>${esc(c.cat)}${c.name?' · '+esc(c.name):c.guess?` <span class="hint">· palpite: ${esc(c.guess)}</span>`:''}</span><span class="v">${cnt(n)?'✓':'falta'}</span></div>`)}return `<p style="margin:10px 0 2px"><b>${esc(g.title)}</b></p>`+items.join('')}).join('')+'<p class="hint">Os palpites são o melhor valor visível nos cromos de cada grupo. Quem ainda não tem cromo colado pode ganhar.</p>';
+ const top=dups().sort((a,b)=>cnt(b)-cnt(a)).slice(0,8);
+ document.getElementById('topDup').innerHTML=top.length?top.map(n=>`<div class="br" style="grid-template-columns:3em minmax(0,1fr) 4.5em"><b>${pad(n)}</b><span>${esc(label(C[n]))}</span><span class="v">×${cnt(n)}</span></div>`).join(''):'<p class="hint">Ainda sem repetidos.</p>';
+ const ps=Math.max(1,+document.getElementById('ps').value||5);S.packSize=ps;
+ const m=t.miss;
+ if(!m){document.getElementById('est').innerHTML='<p><b>Caderneta completa!</b> Corre ao quiosque, os 3 primeiros ganham prémio.</p>'}else{
+  const draws=N*H(m),packs=Math.ceil(draws/ps),last10=m>10?Math.ceil(N*H(10)/ps):packs;
+  document.getElementById('est').innerHTML=`<p>Só com saquetas, sem trocas, seriam cerca de <b>${packs} saquetas</b> (${Math.round(draws)} cromos). Os últimos ${Math.min(10,m)} sozinhos custam ~${last10} saquetas.</p><p class="hint">Estimativa matemática (problema do colecionador), assumindo que todos os cromos saem com a mesma frequência. Os raros saem menos, por isso na prática é mais. Trocar é o que faz a diferença no fim.</p>`;
+ }
+}
+document.getElementById('ps').addEventListener('change',()=>{persist();renderStats()});
+
+// ---------- backup ----------
+const bk=document.getElementById('bk'),bkMsg=document.getElementById('bkMsg');
+const exportCode=()=>JSON.stringify({v:1,counts:S.counts,packs:S.packs,packSize:S.packSize});
+document.getElementById('bkCopy').onclick=()=>{bk.value=exportCode();copy(bk.value,'Código copiado')};
+document.getElementById('bkLoad').onclick=()=>{try{const r=JSON.parse(bk.value);if(!r.counts)throw 0;S.counts=r.counts;S.packs=r.packs||[];S.packSize=r.packSize||5;persist();renderAll();bkMsg.textContent='Reposto.'}catch(e){bkMsg.textContent='Código inválido.'}};
+let resetArm=0;
+document.getElementById('reset').onclick=e=>{if(!resetArm){resetArm=1;e.target.textContent='Tens a certeza? Toca outra vez';setTimeout(()=>{resetArm=0;e.target.textContent='Apagar tudo'},4000);return}S.counts={};S.packs=[];persist();renderAll();bkMsg.textContent='Tudo apagado.';resetArm=0;e.target.textContent='Apagar tudo'};
+
+// ---------- geral ----------
+const toastEl=document.getElementById('toast');let tT;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>toastEl.classList.remove('on'),1800)}
+function renderAll(){renderHead();renderAlbum();renderPend();renderLog();renderTrade();renderStats()}
+function show(v){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v==v);for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id=='v-'+v);if(location.hash!='#'+v)history.replaceState(null,'','#'+v)}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))show(h);
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))show(h)});
+document.getElementById('ps').value=S.packSize||5;
+renderDisp();renderAll();
+
+// ---------- sincronizar com a conta (quando disponível) ----------
+if(window.claude&&claude.use){(async()=>{try{
+ const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+ if(!d||!u)return;
+ const id=await u.id();if(!id)return;
+ db=d;docRef=db.doc('data/users/'+id+'/caderneta');
+ const timer=setTimeout(()=>syncMsg('Guardado neste aparelho'),10000);
+ const snap=await docRef.get();clearTimeout(timer);
+ if(snap.exists){const r=snap.data();if((r.updatedAt||0)>(S.updatedAt||0)){S=Object.assign({counts:{},packs:[],packSize:5},JSON.parse(JSON.stringify(r)));persist(false);document.getElementById('ps').value=S.packSize||5;renderAll()}else if((r.updatedAt||0)<(S.updatedAt||0)){persist()}}
+ else if(!snap.metadata||snap.metadata.fromCache===false){if(S.updatedAt)persist()}
+ syncMsg('Guardado na tua conta');
+}catch(e){syncMsg('Guardado neste aparelho')}})()}
+}
+</script>
+</body>
+</html>
