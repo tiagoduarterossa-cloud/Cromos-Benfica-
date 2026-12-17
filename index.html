@@ -165,6 +165,17 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <main class="wrap">
 
 <div class="view" id="v-cols">
+ <div class="panel" id="acct" hidden>
+  <h3>A minha conta</h3>
+  <div id="acOut">
+   <p class="hint">Entra para guardar as cadernetas na tua conta. Assim não perdes nada se mudares de telemóvel ou limpares o browser, e vês tudo em qualquer aparelho.</p>
+   <div class="fld"><label for="acEmail"><b>Email</b></label><input id="acEmail" type="email" autocomplete="email" inputmode="email" placeholder="o.teu@email.pt" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px;min-height:44px"></div>
+   <div class="fld"><label for="acPass"><b>Palavra-passe</b> (6 ou mais caracteres)</label><input id="acPass" type="password" autocomplete="current-password" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px;min-height:44px"></div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="acIn">Entrar</button><button class="btn ghost" id="acUp">Criar conta</button></div>
+  </div>
+  <div id="acInfo" hidden><p>Sessão iniciada como <b id="acWho"></b>.</p><p class="hint" id="acState"></p><div class="row" style="margin-top:8px"><button class="btn ghost" id="acSync">Sincronizar agora</button><button class="btn ghost" id="acOutBtn">Terminar sessão</button></div></div>
+  <p class="hint" id="acMsg" role="status"></p>
+ </div>
  <h2 class="sec">Em curso</h2>
  <div class="cols" id="colsOpen"></div>
  <h2 class="sec">Completas</h2>
@@ -292,6 +303,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <div class="toast" id="toast"></div>
 
 <script>
+const AUTH_HASH=/access_token=|error_description=/.test(location.hash)?location.hash.slice(1):'';
 {
 // ================= dados da caderneta Escolas de Futebol 26/27 =================
 const TURMAS=[
@@ -410,6 +422,7 @@ const syncMsg=t=>$('sync').textContent=t;
 function persist(remote=true){
  S.updatedAt=Date.now();
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(remote&&!docRef&&SB.sess){clearTimeout(saveT);saveT=setTimeout(sbPush,800)}
  if(remote&&docRef){clearTimeout(saveT);saveT=setTimeout(()=>docRef.set(JSON.parse(JSON.stringify(S))).then(()=>syncMsg('Guardado na tua conta')).catch(()=>syncMsg('Guardado neste aparelho (sem ligação à conta)')),700)}
 }
 
@@ -689,6 +702,43 @@ buildModel();fillForm(null);renderAll();
 
 // ================= app offline =================
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!location.hostname.endsWith('claude.ai')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+// ================= conta própria (versão GitHub): Supabase =================
+var SB={url:'https://rkmpqztlkcrhjecbfsfy.supabase.co',key:'sb_publishable_r2cUY-c70XbicvpMoQ44Mw_-p-z-mxd',sess:null};
+const SBK='cromos-conta';
+const acMsg=t=>$('acMsg').textContent=t||'';
+async function sbAuth(path,body){const r=await fetch(SB.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error_description||j.message||('Erro '+r.status));return j}
+function sbSet(j){SB.sess=j?{at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user&&j.user.email)||(SB.sess&&SB.sess.email)||'',uid:(j.user&&j.user.id)||(SB.sess&&SB.sess.uid)||''}:null;try{SB.sess?localStorage.setItem(SBK,JSON.stringify(SB.sess)):localStorage.removeItem(SBK)}catch(e){}acRender()}
+async function sbToken(){if(!SB.sess)return null;if(Date.now()>SB.sess.exp){try{sbSet(await sbAuth('token?grant_type=refresh_token',{refresh_token:SB.sess.rt}))}catch(e){if(/invalid|not found|revoked/i.test(e.message)){sbSet(null);acMsg('A sessão expirou. Entra outra vez.')}return null}}return SB.sess.at}
+async function sbRest(method,q,body){const t=await sbToken();if(!t)throw new Error('sem sessão');const r=await fetch(SB.url+'/rest/v1/cadernetas'+q,{method,headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('Erro '+r.status);return method=='GET'?r.json():null}
+async function sbPush(){try{await sbRest('POST','',{user_id:SB.sess.uid,data:JSON.parse(JSON.stringify(S)),updated_at:new Date().toISOString()});syncMsg('Guardado na tua conta');acState('Tudo guardado na conta.')}catch(e){syncMsg('Guardado neste aparelho (sem ligação à conta)')}}
+// first=true ao entrar: se a conta já tem dados, ganham os da conta
+async function sbPull(first){try{const rows=await sbRest('GET','?select=data');const r=rows[0]&&rows[0].data;
+ if(!r){await sbPush();acState('Cadernetas deste aparelho guardadas na conta.');return}
+ if(first||(r.updatedAt||0)>(S.updatedAt||0)){S=normalize(JSON.parse(JSON.stringify(r)));persist(false);S.updatedAt=r.updatedAt||S.updatedAt;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}switchCol(S.active);acState('Cadernetas carregadas da conta.');syncMsg('Guardado na tua conta')}
+ else if((r.updatedAt||0)<(S.updatedAt||0))await sbPush();else{syncMsg('Guardado na tua conta');acState('Tudo guardado na conta.')}
+}catch(e){acState('Sem ligação à conta agora. Fica guardado neste aparelho e sincroniza depois.')}}
+function acState(t){$('acState').textContent=t}
+function acRender(){const on=!!SB.sess;$('acOut').hidden=on;$('acInfo').hidden=!on;if(on)$('acWho').textContent=SB.sess.email}
+async function acGo(up){const email=$('acEmail').value.trim(),password=$('acPass').value;if(!/^\S+@\S+\.\S+$/.test(email)){acMsg('Escreve um email válido.');return}if(password.length<6){acMsg('A palavra-passe precisa de 6 ou mais caracteres.');return}
+ acMsg(up?'A criar conta…':'A entrar…');
+ try{if(up){const j=await sbAuth('signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email,password});if(j.access_token){sbSet(j);acMsg('');await sbPull(false);return}acMsg('Conta criada. Vai ao teu email, carrega no link de confirmação e depois volta aqui e carrega em Entrar.');return}
+  const j=await sbAuth('token?grant_type=password',{email,password});sbSet(j);$('acPass').value='';acMsg('');await sbPull(true)}
+ catch(e){const m=e.message;acMsg(/invalid login/i.test(m)?'Email ou palavra-passe errados.':/not confirmed/i.test(m)?'Ainda não confirmaste o email. Procura a mensagem (vê também o spam).':/already registered/i.test(m)?'Esse email já tem conta. Carrega em Entrar.':/rate limit/i.test(m)?'Demasiadas tentativas. Espera uns minutos.':'Não deu: '+m)}}
+if(!(window.claude&&claude.use)){
+ $('acct').hidden=false;
+ $('acIn').onclick=()=>acGo(false);$('acUp').onclick=()=>acGo(true);
+ $('acPass').addEventListener('keydown',e=>{if(e.key=='Enter')acGo(false)});
+ $('acSync').onclick=()=>{acState('A sincronizar…');sbPull(false)};
+ $('acOutBtn').onclick=async()=>{try{const t=await sbToken();if(t)await fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}})}catch(e){}sbSet(null);syncMsg('Guardado neste aparelho');acMsg('Sessão terminada. As cadernetas continuam neste aparelho.')};
+ $('sync').style.cursor='pointer';$('sync').onclick=()=>show('cols');
+ try{SB.sess=JSON.parse(localStorage.getItem(SBK)||'null')}catch(e){}
+ if(AUTH_HASH){const h=new URLSearchParams(AUTH_HASH);history.replaceState(null,'',location.pathname+'#cols');show('cols');
+  if(h.get('access_token')){const at=h.get('access_token');let user={};try{const p=JSON.parse(atob(at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));user={id:p.sub,email:p.email}}catch(e){}sbSet({access_token:at,refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600,user});acMsg('Email confirmado. Sessão iniciada.');sbPull(false)}
+  else acMsg('O link não funcionou: '+(h.get('error_description')||'').replace(/\+/g,' '))}
+ else if(SB.sess){acRender();sbPull(false)}
+ acRender();
+}
 
 // ================= sincronizar com a conta (quando disponível) =================
 if(window.claude&&claude.use){(async()=>{try{
