@@ -722,7 +722,7 @@ function acState(t){$('acState').textContent=t}
 function acRender(){const on=!!SB.sess;$('acOut').hidden=on;$('acInfo').hidden=!on;if(on)$('acWho').textContent=SB.sess.email}
 async function acGo(up){const email=$('acEmail').value.trim(),password=$('acPass').value;if(!/^\S+@\S+\.\S+$/.test(email)){acMsg('Escreve um email válido.');return}if(password.length<6){acMsg('A palavra-passe precisa de 6 ou mais caracteres.');return}
  acMsg(up?'A criar conta…':'A entrar…');
- try{if(up){const j=await sbAuth('signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email,password});if(j.access_token){sbSet(j);acMsg('');await sbPull(false);return}acMsg('Conta criada. Vai ao teu email, carrega no link de confirmação e depois volta aqui e carrega em Entrar.');return}
+ try{if(up){const j=await sbAuth('signup?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,'')),{email,password});if(j.access_token){sbSet(j);acMsg('');await sbPull(false);return}acMsg('Conta criada. Vai ao teu email, carrega no link de confirmação e depois volta aqui e carrega em Entrar.');return}
   const j=await sbAuth('token?grant_type=password',{email,password});sbSet(j);$('acPass').value='';acMsg('');await sbPull(true)}
  catch(e){const m=e.message;acMsg(/invalid login/i.test(m)?'Email ou palavra-passe errados.':/not confirmed/i.test(m)?'Ainda não confirmaste o email. Procura a mensagem (vê também o spam).':/already registered/i.test(m)?'Esse email já tem conta. Carrega em Entrar.':/rate limit/i.test(m)?'Demasiadas tentativas. Espera uns minutos.':'Não deu: '+m)}}
 if(!(window.claude&&claude.use)){
