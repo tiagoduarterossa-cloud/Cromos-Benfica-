@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cromos Escolas de Futebol</title>
-<meta name="claude:search" content="Gestor de caderneta de cromos de uma escola de futebol, época 2026-2027, com 240 cromos organizados por turma. Marca os cromos colados, regista saquetas com um teclado numérico, vê repetidos e faltas, prepara trocas com amigos e consulta estatísticas de progresso. Visual vermelho e branco, tipo caderneta de cromos.">
+<title>Os meus cromos</title>
+<meta name="claude:search" content="Gestor de cadernetas de cromos de futebol com várias coleções: uma caderneta de escola de futebol 2026-2027 com 240 cromos por turma, e cadernetas que a pessoa cria indicando o número de cromos. Marca os colados, regista saquetas com teclado numérico, vê repetidos e faltas, prepara trocas e consulta estatísticas. Tem uma secção de cadernetas completas. Visual vermelho e branco.">
 <meta name="theme-color" content="#e30613">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -107,6 +107,22 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);background:var(
 .toast.on{transform:translateX(-50%)}
 .sync{font-size:12px;opacity:.85}
 details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.hsub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.swap{background:#0002;border:0;color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;min-height:36px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:20px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.col.cur{border:2px solid var(--red)}
+.col h3{font-size:22px}
+.col .meta{color:var(--mute);font-size:14px;font-weight:600}
+.col .tr{height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
+.col .tr i{display:block;height:100%;background:var(--red)}
+.col.full .tr i{background:var(--ok)}
+.col .row .btn{flex:1;min-height:44px;padding:8px 12px}
+.sec{font-size:26px;color:var(--red2);border-bottom:3px solid var(--red);padding-bottom:6px;margin:6px 0 12px}
+.fld{display:grid;gap:4px;margin-bottom:12px}
+.fld input[type=text],.fld input[type=number]{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px;min-height:44px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.chk input{width:22px;height:22px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -115,15 +131,16 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <div class="wrap">
   <div class="top">
    <div>
-    <h1>Escolas de Futebol</h1>
-    <p>Caderneta oficial 2026-2027 · Estádio · 10+</p>
+    <h1 id="hTitle">Os meus cromos</h1>
+    <div class="hsub"><p id="hSub"></p><button class="swap" id="swap">Trocar de caderneta</button></div>
     <p class="sync" id="sync">Guardado neste aparelho</p>
    </div>
-   <div class="score"><div class="big" id="sc">0/240</div><small id="pc">0% completa</small></div>
+   <div class="score"><div class="big" id="sc">0/0</div><small id="pc">0% completa</small></div>
   </div>
   <div class="bar"><i id="bar" style="width:0"></i></div>
   <div class="kpis" id="kpis"></div>
   <nav role="tablist">
+   <button role="tab" data-v="cols" aria-selected="false">Cadernetas</button>
    <button role="tab" data-v="album" aria-selected="true">Caderneta</button>
    <button role="tab" data-v="pack" aria-selected="false">Saqueta</button>
    <button role="tab" data-v="trade" aria-selected="false">Trocas</button>
@@ -133,7 +150,31 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 </header>
 <main class="wrap">
 
+<div class="view" id="v-cols">
+ <h2 class="sec">Em curso</h2>
+ <div class="cols" id="colsOpen"></div>
+ <h2 class="sec">Completas</h2>
+ <div class="cols" id="colsDone"></div>
+ <div class="panel" id="colForm">
+  <h3 id="formTitle">Nova caderneta</h3>
+  <p class="hint" id="formHint">Basta o nome e o número de cromos. Os nomes dos jogadores são opcionais e podem entrar depois.</p>
+  <div class="fld"><label for="fName"><b>Nome</b></label><input id="fName" type="text" placeholder="ex: Mundial 2026"></div>
+  <div class="fld"><label for="fTotal"><b>Número de cromos</b></label><input id="fTotal" type="number" min="1" max="2000" inputmode="numeric" placeholder="ex: 480"></div>
+  <div class="fld"><label for="fNames"><b>Nomes dos cromos</b> (opcional)</label>
+   <textarea id="fNames" placeholder="Um por linha, por ordem. Ou com número: 12 Di María"></textarea></div>
+  <label class="chk" id="fDoneRow"><input type="checkbox" id="fDone"> Já está completa</label>
+  <div class="row">
+   <button class="btn" id="fSave">Criar caderneta</button>
+   <button class="btn ghost" id="fCancel" hidden>Cancelar</button>
+   <button class="btn ghost" id="fDel" hidden>Apagar caderneta</button>
+  </div>
+  <p class="hint" id="fMsg"></p>
+ </div>
+</div>
+
 <div class="view on" id="v-album">
+ <div id="setup"></div>
+ <div id="albumWrap">
  <div class="tools">
   <input class="search" id="q" type="search" placeholder="Procurar nome ou número" aria-label="Procurar">
   <div class="mode" role="group" aria-label="Ao tocar">
@@ -141,14 +182,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
    <button id="mMinus" class="minus" aria-pressed="false">− Tirar</button>
   </div>
  </div>
- <div class="tools" id="filters">
-  <button class="chip" data-f="all" aria-pressed="true">Todos</button>
-  <button class="chip" data-f="miss" aria-pressed="false">Faltam</button>
-  <button class="chip" data-f="have" aria-pressed="false">Tenho</button>
-  <button class="chip" data-f="dup" aria-pressed="false">Repetidos</button>
-  <button class="chip" data-f="rare" aria-pressed="false">Raros</button>
- </div>
+ <div class="tools" id="filters"></div>
  <div id="album"></div>
+ </div>
 </div>
 
 <div class="view" id="v-pack">
@@ -202,10 +238,10 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <div class="stats" id="kstats"></div>
  <div class="panel">
   <h3>Onde faltam mais</h3>
-  <p class="hint">Turmas ordenadas pelo que falta.</p>
+  <p class="hint" id="byTHint">Secções ordenadas pelo que falta.</p>
   <div id="byT"></div>
  </div>
- <div class="panel">
+ <div class="panel" id="raresPanel">
   <h3>Cromos raros (Best Of)</h3>
   <div id="rares"></div>
  </div>
@@ -221,13 +257,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  </div>
  <div class="panel">
   <details>
-   <summary>Cópia de segurança</summary>
+   <summary>Cópia de segurança (todas as cadernetas)</summary>
    <p class="hint">Copia este código e guarda-o. Para recuperar, cola-o e carrega em Repor.</p>
    <textarea id="bk"></textarea>
    <div class="row" style="margin-top:8px">
     <button class="btn alt" id="bkCopy">Copiar código</button>
     <button class="btn ghost" id="bkLoad">Repor deste código</button>
-    <button class="btn ghost" id="reset">Apagar tudo</button>
+    <button class="btn ghost" id="reset">Limpar esta caderneta</button>
    </div>
    <p class="hint" id="bkMsg"></p>
   </details>
@@ -239,6 +275,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 <script>
 {
+// ================= dados da caderneta Escolas de Futebol 26/27 =================
 const TURMAS=[
  ['4D',1,'Afonso Monteiro|Amadu Baldé|Arthur Oto|Asad Tayob|Bryan Medeiros|Calebe Ferreira|Cauã Penha|Francisco Ferreira|Francisco Soeiro|Gabriel Fonseca|Guilherme Borges|Henrique Simões|Lindon Ntonha|Lourenço Valente|Lucca Monteiro|Nico Carvalho|Rafael Santos|Rodrigo Inácio|Shalom Chuva|Tiago Nunes|Tomás Matos|Vasco Maia'],
  ['12D',23,'Ashley Quipaca|Bernardo Queirós|Deo Kam|Filipe Joaquim|Francisco Osório|Gonçalo Barros|Gonçalo Faleiro|João Matos|João Pereira|Konstantin Shashukov|Leandro Santos|Luan Cruz|Martim Nobre|Martim Ramos|Martim Sousa|Nael Karsenty|Otchali Lordson|Pedro Fung|Pedro Pereira|Ruan Passos|Santiago Simões|Santiago Sousa|Vicente Dinis'],
@@ -253,7 +290,6 @@ const TURMAS=[
  ['C14-15',202,'Afonso Tavares|Alex Nanque|Alexander Bonde|Diego Borges|Diego Cravid|Eusébio Rodrigues|Francisco Afonso|Francisco Alves|Francisco Camilo|Jayson Semedo|João Castelo|Kelsonn Silva|Luaty Francisco|Miguel Pinto|Miron Gorokhovskii|Nicolas Machado|Pedro Coutinho|Rafael Monteiro|Théo Gomes']
 ];
 const CAT=['Melhor aceleração','Mais ágil','Melhor drible','Melhor salto vertical'];
-// Best Of: [grupo, início, [nome conhecido ou palpite com "?"]]
 const BEST=[
  ['Turmas D',221,['?Krank Carvalho','Konstantin Shashukov','?Ramilson Miguel','?Santiago Simões']],
  ['Turmas E',225,['Ivo Yang','Marcelo Pires','Diogo Barreto','?Daniel Pervaiz']],
@@ -261,218 +297,326 @@ const BEST=[
  ['S14-15',233,['?Enzo Vale','?Gleb Lubanets','?Gleb Lubanets','Arley Martins']],
  ['C14-15',237,['?Jayson Semedo ou Nicolas Machado','Diego Borges','Nicolas Machado','?Diego Borges ou Kelsonn Silva']]
 ];
-const ME=84;
-const C=[];// {n,name,g,rare,cat,guess}
-const GROUPS=[];
-for(const [t,s,names] of TURMAS){const ns=names.split('|');GROUPS.push({id:t,title:'Turma '+t,from:s,to:s+ns.length-1});ns.forEach((nm,i)=>C[s+i]={n:s+i,name:nm,g:t})}
-for(const [g,s,arr] of BEST){GROUPS.push({id:'BO '+g,title:'Best Of · '+g,from:s,to:s+3,rare:1});arr.forEach((v,i)=>{const guess=v[0]=='?';C[s+i]={n:s+i,name:guess?'':v,guess:guess?v.slice(1):'',cat:CAT[i],g:'BO '+g,rare:1}})}
-const N=240;
-const pad=n=>String(n).padStart(3,'0');
+// Estado tirado das fotos (12/12/2026): espaços vazios; os outros estão colados.
+const FALTAM_FOTOS=[10,17,22,32,51,54,65,69,77,84,89,95,113,114,118,119,122,124,126,134,152,153,161,176,179,180,181,186,197,207,212,214,220,221,223,224,228,229,231,232,233,234,235,237,240];
+
+function modelEF(){
+ const C=[],G=[];
+ for(const [t,s,names] of TURMAS){const ns=names.split('|');G.push({title:'Turma '+t,from:s,to:s+ns.length-1});ns.forEach((nm,i)=>C[s+i]={n:s+i,name:nm})}
+ for(const [g,s,arr] of BEST){G.push({title:'Best Of · '+g,from:s,to:s+3,rare:1});arr.forEach((v,i)=>{const guess=v[0]=='?';C[s+i]={n:s+i,name:guess?'':v,guess:guess?v.slice(1):'',cat:CAT[i],rare:1}})}
+ return {N:240,C,G,me:84,rare:true,sec:'Turmas'};
+}
+function modelGeneric(col){
+ const N=col.total|0,C=[],G=[];
+ for(let n=1;n<=N;n++)C[n]={n,name:(col.names&&col.names[n-1])||''};
+ const step=N>60?50:N||1;
+ for(let a=1;a<=N;a+=step){const b=Math.min(N,a+step-1);G.push({title:N>60?pad(a,N)+' a '+pad(b,N):'Cromos',from:a,to:b})}
+ return {N,C,G,me:0,rare:false,sec:'Blocos'};
+}
+
+// ================= utilidades =================
+const $=id=>document.getElementById(id);
+const pad=(n,N)=>String(n).padStart(Math.max(3,String(N||(M&&M.N)||0).length),'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const label=c=>c.rare?(c.name||'Raro · '+c.cat):c.name;
 
-// ---------- estado ----------
+// ================= estado =================
 const KEY='cromos-ef-2627';
-let S={counts:{},packs:[],packSize:5,updatedAt:0};
-try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.counts)S=Object.assign(S,r)}catch(e){}
-const cnt=n=>S.counts[n]|0;
-// Estado tirado das fotos da caderneta (12/12/2026): estes são os espaços vazios; todos os outros estão colados.
-const FALTAM_FOTOS=[10,17,22,32,51,54,65,69,77,84,89,95,113,114,118,119,122,124,126,134,152,153,161,176,179,180,181,186,197,207,212,214,220,221,223,224,228,229,231,232,233,234,235,237,240];
-function seedFromPhotos(){if(S.seeded)return false;const f=new Set(FALTAM_FOTOS);for(let n=1;n<=240;n++)if(!f.has(n)&&!(S.counts[n]|0))S.counts[n]=1;S.seeded=1;return true}
+const DEFAULTS=[
+ ['ef2627','Escolas de Futebol 26/27',240,'ef','Caderneta oficial · Estádio · 10+'],
+ ['idolos2627','Ídolos do Futebol Português 26/27',0,'',''],
+ ['liga2627','Liga Portugal 26/27',0,'',''],
+ ['liga2526','Liga Portugal 25/26',0,'','']
+];
+const newCol=(id,name,total,kind='',sub='')=>({id,name,total,kind,sub,names:[],counts:{},packs:[],packSize:5,created:Date.now()});
+function normalize(r){
+ let o={v:2,active:'ef2627',cols:{},order:[],defaults:0,updatedAt:0};
+ if(r&&r.cols){o=Object.assign(o,r)}
+ else if(r&&r.counts){const c=newCol('ef2627',DEFAULTS[0][1],240,'ef',DEFAULTS[0][4]);c.counts=r.counts;c.packs=r.packs||[];c.packSize=r.packSize||5;c.seeded=r.seeded;o.cols.ef2627=c;o.order=['ef2627'];o.updatedAt=r.updatedAt||0}
+ if(!o.defaults){for(const [id,n,t,k,sub] of DEFAULTS)if(!o.cols[id]){o.cols[id]=newCol(id,n,t,k,sub);o.order.push(id)}o.defaults=1}
+ o.order=o.order.filter(id=>o.cols[id]);for(const id in o.cols)if(!o.order.includes(id))o.order.push(id);
+ if(!o.cols[o.active])o.active=o.order[0];
+ return o;
+}
+let S;
+try{S=normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=normalize(null)}
+function seedFromPhotos(){const c=S.cols.ef2627;if(!c||c.seeded)return false;const f=new Set(FALTAM_FOTOS);for(let n=1;n<=240;n++)if(!f.has(n)&&!(c.counts[n]|0))c.counts[n]=1;c.seeded=1;return true}
+const col=()=>S.cols[S.active];
+let M=null;
+function buildModel(){const c=col();M=c.kind=='ef'?modelEF():modelGeneric(c)}
+const cnt=n=>col().counts[n]|0;
+function setCount(n,v){v=Math.max(0,v|0);const c=col().counts;if(v)c[n]=v;else delete c[n]}
 let db=null,docRef=null,saveT=null;
+const syncMsg=t=>$('sync').textContent=t;
 function persist(remote=true){
  S.updatedAt=Date.now();
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  if(remote&&docRef){clearTimeout(saveT);saveT=setTimeout(()=>docRef.set(JSON.parse(JSON.stringify(S))).then(()=>syncMsg('Guardado na tua conta')).catch(()=>syncMsg('Guardado neste aparelho (sem ligação à conta)')),700)}
 }
-const syncEl=document.getElementById('sync');
-const syncMsg=t=>syncEl.textContent=t;
-function setCount(n,v){v=Math.max(0,v|0);if(v)S.counts[n]=v;else delete S.counts[n]}
 
-// ---------- contas ----------
-function totals(){let have=0,dup=0,dupKinds=0;for(let n=1;n<=N;n++){const k=cnt(n);if(k)have++;if(k>1){dup+=k-1;dupKinds++}}return{have,miss:N-have,dup,dupKinds}}
-function missing(){const a=[];for(let n=1;n<=N;n++)if(!cnt(n))a.push(n);return a}
-function dups(){const a=[];for(let n=1;n<=N;n++)if(cnt(n)>1)a.push(n);return a}
-function parseNums(t){return (t.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=N)}
+// ================= contas =================
+function totalsOf(c){const N=c.kind=='ef'?240:(c.total|0);let have=0,dup=0;for(let n=1;n<=N;n++){const k=c.counts[n]|0;if(k)have++;if(k>1)dup+=k-1}return{N,have,miss:N-have,dup}}
+const totals=()=>totalsOf(col());
+function missing(){const a=[];for(let n=1;n<=M.N;n++)if(!cnt(n))a.push(n);return a}
+function dups(){const a=[];for(let n=1;n<=M.N;n++)if(cnt(n)>1)a.push(n);return a}
+const parseNums=t=>(t.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=M.N);
+function checkDone(){const c=col(),t=totalsOf(c);if(t.N&&t.miss==0&&!c.doneAt){c.doneAt=Date.now();toast('Caderneta completa! Passou para as Completas.')}else if(t.miss>0&&c.doneAt)delete c.doneAt}
 
-// ---------- cabeçalho ----------
+// ================= cabeçalho =================
 function renderHead(){
- const t=totals();
- document.getElementById('sc').textContent=t.have+'/'+N;
- const p=Math.round(t.have/N*100);
- document.getElementById('pc').textContent=p+'% completa';
- document.getElementById('bar').style.width=(t.have/N*100)+'%';
- document.getElementById('kpis').innerHTML=`<span class="kpi"><b>${t.miss}</b>faltam</span><span class="kpi"><b>${t.dup}</b>repetidos</span><span class="kpi"><b>${S.packs.length}</b>saquetas</span>`;
+ const c=col(),t=totals();
+ $('hTitle').textContent=c.name;
+ $('hSub').textContent=c.sub||(t.N?t.N+' cromos':'Falta indicar o número de cromos');
+ $('sc').textContent=t.have+'/'+t.N;
+ $('pc').textContent=(t.N?Math.round(t.have/t.N*100):0)+'% completa';
+ $('bar').style.width=(t.N?t.have/t.N*100:0)+'%';
+ $('kpis').innerHTML=`<span class="kpi"><b>${t.miss}</b>faltam</span><span class="kpi"><b>${t.dup}</b>repetidos</span><span class="kpi"><b>${c.packs.length}</b>saquetas</span>`;
+ document.title=c.name+' · Cromos';
 }
 
-// ---------- caderneta ----------
+// ================= cadernetas =================
+let editing=null;
+function colCard(c){
+ const t=totalsOf(c),full=t.N&&!t.miss,cur=c.id==S.active;
+ const meta=!t.N?'Falta indicar o número de cromos':full?`${t.N} cromos · completa${c.doneAt?' em '+new Date(c.doneAt).toLocaleDateString('pt-PT'):''}${t.dup?' · '+t.dup+' repetidos':''}`:`${t.have}/${t.N} · faltam ${t.miss} · ${t.dup} repetidos`;
+ return `<div class="col ${cur?'cur':''} ${full?'full':''}"><h3>${esc(c.name)}</h3><div class="meta">${esc(meta)}</div><div class="tr"><i style="width:${t.N?t.have/t.N*100:0}%"></i></div><div class="row"><button class="btn" data-open="${esc(c.id)}">${cur?'Aberta':'Abrir'}</button><button class="btn ghost" data-edit="${esc(c.id)}">Editar</button></div></div>`;
+}
+function renderCols(){
+ const list=S.order.map(id=>S.cols[id]);
+ const isDone=c=>{const t=totalsOf(c);return t.N&&!t.miss};
+ const open=list.filter(c=>!isDone(c)),done=list.filter(isDone);
+ $('colsOpen').innerHTML=open.length?open.map(colCard).join(''):'<p class="empty">Nenhuma caderneta em curso.</p>';
+ $('colsDone').innerHTML=done.length?done.map(colCard).join(''):'<p class="empty">Ainda nenhuma. Quando acabares uma, passa para aqui sozinha. Para registar uma que já acabaste antes (o Mundial, por exemplo), cria-a abaixo e marca "Já está completa".</p>';
+}
+function fillForm(c){
+ editing=c?c.id:null;
+ $('formTitle').textContent=c?'Editar '+c.name:'Nova caderneta';
+ $('fName').value=c?c.name:'';
+ $('fTotal').value=c&&c.total?c.total:'';
+ const ef=c&&c.kind=='ef';
+ $('fTotal').disabled=ef;$('fNames').disabled=ef;
+ $('fNames').value=c&&c.names&&c.names.some(Boolean)?c.names.map((x,i)=>x?(i+1)+' '+x:'').filter(Boolean).join('\n'):'';
+ $('fDone').checked=false;
+ $('fDoneRow').lastChild.textContent=c?' Marcar todos como colados':' Já está completa';
+ $('fSave').textContent=c?'Guardar alterações':'Criar caderneta';
+ $('fCancel').hidden=!c;$('fDel').hidden=!c;delArm=0;$('fDel').textContent='Apagar caderneta';
+ $('formHint').textContent=ef?'Esta caderneta já traz todos os cromos. Só podes mudar o nome.':'Basta o nome e o número de cromos. Os nomes dos jogadores são opcionais e podem entrar depois.';
+ $('fMsg').textContent='';
+}
+function parseNames(txt,total){
+ const out=[];let i=0;
+ for(const line of txt.split(/\r?\n/)){const l=line.trim();if(!l)continue;const m=l.match(/^(\d{1,4})\s*[-.:)]?\s+(.+)$/);if(m){i=+m[1];out[i-1]=m[2].trim()}else{out[i]=l;i++}}
+ return out.slice(0,total);
+}
+$('v-cols').addEventListener('click',e=>{
+ const o=e.target.closest('[data-open]'),ed=e.target.closest('[data-edit]');
+ if(o){switchCol(o.dataset.open);show('album');return}
+ if(ed){fillForm(S.cols[ed.dataset.edit]);$('colForm').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+$('fCancel').onclick=()=>fillForm(null);
+$('fSave').onclick=()=>{
+ const name=$('fName').value.trim(),c=editing?S.cols[editing]:null,ef=c&&c.kind=='ef';
+ const total=ef?240:Math.floor(+$('fTotal').value||0);
+ if(!name){$('fMsg').textContent='Falta o nome.';return}
+ if(!ef&&(total<1||total>2000)){$('fMsg').textContent='Indica o número de cromos (entre 1 e 2000).';return}
+ let target=c;
+ if(!c){let id='c'+Date.now().toString(36);target=newCol(id,name,total);S.cols[id]=target;S.order.push(id)}
+ else{target.name=name;if(!ef){target.total=total;for(const k in target.counts)if(+k>total)delete target.counts[k]}}
+ if(!ef){const nm=parseNames($('fNames').value,total);target.names=nm}
+ if($('fDone').checked){for(let n=1;n<=total;n++)if(!(target.counts[n]|0))target.counts[n]=1;if(!target.doneAt)target.doneAt=Date.now()}
+ const wasNew=!c;
+ persist();
+ if(wasNew){switchCol(target.id);toast('Caderneta criada')}else{if(target.id==S.active)switchCol(target.id);toast('Alterações guardadas')}
+ fillForm(null);renderCols();
+};
+let delArm=0;
+$('fDel').onclick=()=>{
+ if(!editing)return;
+ if(!delArm){delArm=1;$('fDel').textContent='Apaga tudo desta caderneta. Toca outra vez';return}
+ delete S.cols[editing];S.order=S.order.filter(x=>x!=editing);
+ if(!S.order.length){const c=newCol('c'+Date.now().toString(36),'Nova caderneta',0);S.cols[c.id]=c;S.order.push(c.id)}
+ if(!S.cols[S.active])S.active=S.order[0];
+ persist();fillForm(null);switchCol(S.active);toast('Caderneta apagada');
+};
+$('swap').onclick=()=>show('cols');
+
+// ================= caderneta =================
 let filter='all',mode=1;
-const albumEl=document.getElementById('album');
+function renderFilters(){
+ const f=[['all','Todos'],['miss','Faltam'],['have','Tenho'],['dup','Repetidos']];if(M.rare)f.push(['rare','Raros']);
+ if(filter=='rare'&&!M.rare)filter='all';
+ $('filters').innerHTML=f.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${k==filter}">${l}</button>`).join('');
+}
 function cardHTML(c){
  const k=cnt(c.n),cls=['c'];if(k)cls.push('have');if(c.rare)cls.push('rare');
  const badge=k>1?`<span class="rep">+${k-1}</span>`:(c.rare&&!k?'<span class="tag">Raro</span>':'');
  const nm=c.rare?(c.name?esc(c.name)+'<br>':'')+esc(c.cat):esc(c.name);
- const star=c.n==ME?' <span class="star">★</span>':'';
+ const star=M.me&&c.n==M.me?' <span class="star">★</span>':'';
  return `<button class="${cls.join(' ')}" data-n="${c.n}" aria-label="${pad(c.n)} ${esc(label(c))}, ${k?'tenho '+k:'falta'}"><span class="num">${pad(c.n)}${star}</span>${badge}<span class="nm">${nm}</span></button>`;
 }
+function renderSetup(){
+ const c=col(),need=!M.N;
+ $('albumWrap').hidden=need;
+ $('setup').innerHTML=need?`<div class="panel"><h3>Quantos cromos tem esta caderneta?</h3><p class="hint">Vê o número do último cromo na caderneta. Os nomes podes juntar depois em Cadernetas, Editar.</p><div class="row"><input id="setN" type="number" min="1" max="2000" inputmode="numeric" placeholder="ex: 480" style="width:140px;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px;min-height:48px"><button class="btn" id="setGo">Começar</button></div></div>`:'';
+}
+$('setup').addEventListener('click',e=>{if(e.target.id!='setGo')return;const v=Math.floor(+$('setN').value||0);if(v<1||v>2000){toast('Número entre 1 e 2000');return}col().total=v;persist();switchCol(S.active)});
 function renderAlbum(){
- const q=document.getElementById('q').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+ renderSetup();if(!M.N)return;
+ const q=fold($('q').value.trim());
  let out='';
- for(const g of GROUPS){
+ for(const g of M.G){
   const list=[];let gh=0;
-  for(let n=g.from;n<=g.to;n++){const c=C[n],k=cnt(n);if(k)gh++;
+  for(let n=g.from;n<=g.to;n++){const c=M.C[n],k=cnt(n);if(k)gh++;
    if(filter=='miss'&&k)continue;if(filter=='have'&&!k)continue;if(filter=='dup'&&k<2)continue;if(filter=='rare'&&!c.rare)continue;
-   if(q){const hay=(pad(n)+' '+n+' '+label(c)+' '+(c.guess||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(!hay.includes(q))continue}
+   if(q&&!fold(pad(n)+' '+n+' '+label(c)+' '+(c.guess||'')).includes(q))continue;
    list.push(cardHTML(c))}
   if(!list.length)continue;
   const tot=g.to-g.from+1;
   out+=`<section class="t"><div class="th"><h2>${esc(g.title)}</h2><span>${gh}/${tot}${gh==tot?' · completa':''}</span></div><div class="grid">${list.join('')}</div></section>`;
  }
- albumEl.innerHTML=out||'<p class="empty">Nada para mostrar com este filtro.</p>';
+ $('album').innerHTML=out||'<p class="empty">Nada para mostrar com este filtro.</p>';
 }
-albumEl.addEventListener('click',e=>{
+$('album').addEventListener('click',e=>{
  const b=e.target.closest('.c');if(!b)return;
  const n=+b.dataset.n,before=cnt(n);
  if(mode<0&&!before)return;
- setCount(n,before+mode);persist();
- b.outerHTML=cardHTML(C[n]);
+ setCount(n,before+mode);checkDone();persist();
+ b.outerHTML=cardHTML(M.C[n]);
  renderHead();
  if(mode>0&&!before)toast(pad(n)+' colado!');
 });
-document.getElementById('q').addEventListener('input',renderAlbum);
-document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;for(const x of document.querySelectorAll('#filters .chip'))x.setAttribute('aria-pressed',x==b);renderAlbum()});
-const mP=document.getElementById('mPlus'),mM=document.getElementById('mMinus');
-mP.onclick=()=>{mode=1;mP.setAttribute('aria-pressed',true);mM.setAttribute('aria-pressed',false)};
-mM.onclick=()=>{mode=-1;mM.setAttribute('aria-pressed',true);mP.setAttribute('aria-pressed',false)};
+$('q').addEventListener('input',renderAlbum);
+$('filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;renderFilters();renderAlbum()});
+$('mPlus').onclick=()=>{mode=1;$('mPlus').setAttribute('aria-pressed',true);$('mMinus').setAttribute('aria-pressed',false)};
+$('mMinus').onclick=()=>{mode=-1;$('mMinus').setAttribute('aria-pressed',true);$('mPlus').setAttribute('aria-pressed',false)};
 
-// ---------- saqueta ----------
+// ================= saqueta =================
 let typed='',pend=[];
-const dispEl=document.getElementById('disp');
-document.getElementById('keys').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','Juntar'].map(k=>`<button data-k="${k}" class="${k=='Juntar'?'add':''}" aria-label="${k=='⌫'?'Apagar':k}">${k}</button>`).join('');
-function renderDisp(){const n=+typed;const c=C[n];dispEl.innerHTML=(typed?esc(typed):'–')+`<small>${c?esc(label(c))+(cnt(n)?' · já tens':' · novo!'):typed?'número inválido':''}</small>`}
-function addTyped(){const n=+typed;if(!C[n]){typed='';renderDisp();return}pend.push(n);typed='';renderDisp();renderPend()}
-document.getElementById('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
- if(k=='⌫')typed=typed.slice(0,-1);else if(k=='Juntar'){addTyped();return}else if(typed.length<3)typed+=k;renderDisp()});
-document.addEventListener('keydown',e=>{if(!document.getElementById('v-pack').classList.contains('on')||e.target.matches('input,textarea'))return;
- if(/^\d$/.test(e.key)&&typed.length<3){typed+=e.key;renderDisp()}else if(e.key=='Backspace'){typed=typed.slice(0,-1);renderDisp()}else if(e.key=='Enter'){addTyped()}});
+$('keys').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','Juntar'].map(k=>`<button data-k="${k}" class="${k=='Juntar'?'add':''}" aria-label="${k=='⌫'?'Apagar':k}">${k}</button>`).join('');
+const maxLen=()=>String(M.N||999).length;
+function renderDisp(){const n=+typed,c=M.C[n];$('disp').innerHTML=(typed?esc(typed):'–')+`<small>${c?esc(label(c)||'Cromo '+pad(n))+(cnt(n)?' · já tens':' · novo!'):typed?'número inválido':''}</small>`}
+function addTyped(){const n=+typed;if(!M.C[n]){typed='';renderDisp();return}pend.push(n);typed='';renderDisp();renderPend()}
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(k=='⌫')typed=typed.slice(0,-1);else if(k=='Juntar'){addTyped();return}else if(typed.length<maxLen())typed+=k;renderDisp()});
+document.addEventListener('keydown',e=>{if(!$('v-pack').classList.contains('on')||e.target.matches('input,textarea'))return;
+ if(/^\d$/.test(e.key)&&typed.length<maxLen()){typed+=e.key;renderDisp()}else if(e.key=='Backspace'){typed=typed.slice(0,-1);renderDisp()}else if(e.key=='Enter'){addTyped()}});
 function renderPend(){
- const el=document.getElementById('pend');
- if(!pend.length){el.innerHTML='<span class="hint">Ainda nada.</span>'}else{
-  const seen={};
-  el.innerHTML=pend.map((n,i)=>{const isNew=!cnt(n)&&!seen[n];seen[n]=1;return `<span class="pill ${isNew?'new':'dup'}">${pad(n)}${isNew?' novo':''}<button data-i="${i}" aria-label="Tirar ${pad(n)}">×</button></span>`}).join('');
- }
- document.getElementById('savePack').disabled=!pend.length;
+ if(!pend.length)$('pend').innerHTML='<span class="hint">Ainda nada.</span>';
+ else{const seen={};$('pend').innerHTML=pend.map((n,i)=>{const isNew=!cnt(n)&&!seen[n];seen[n]=1;return `<span class="pill ${isNew?'new':'dup'}">${pad(n)}${isNew?' novo':''}<button data-i="${i}" aria-label="Tirar ${pad(n)}">×</button></span>`}).join('')}
+ $('savePack').disabled=!pend.length;
 }
-document.getElementById('pend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pend.splice(+b.dataset.i,1);renderPend()});
-document.getElementById('clearPack').onclick=()=>{pend=[];typed='';renderDisp();renderPend()};
-document.getElementById('savePack').onclick=()=>{
+$('pend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pend.splice(+b.dataset.i,1);renderPend()});
+$('clearPack').onclick=()=>{pend=[];typed='';renderDisp();renderPend()};
+$('savePack').onclick=()=>{
  if(!pend.length)return;
  let nw=0;for(const n of pend){if(!cnt(n))nw++;setCount(n,cnt(n)+1)}
- S.packs.push({t:Date.now(),c:pend.slice()});if(S.packs.length>400)S.packs.shift();
- persist();toast(`Saqueta guardada: ${nw} novo${nw==1?'':'s'}, ${pend.length-nw} repetido${pend.length-nw==1?'':'s'}`);
- pend=[];renderPend();renderAll();
+ const c=col();c.packs.push({t:Date.now(),c:pend.slice()});if(c.packs.length>400)c.packs.shift();
+ checkDone();persist();toast(`Saqueta guardada: ${nw} novo${nw==1?'':'s'}, ${pend.length-nw} repetido${pend.length-nw==1?'':'s'}`);
+ pend=[];renderAll();
 };
-document.getElementById('undoPack').onclick=()=>{const p=S.packs.pop();if(!p)return;for(const n of p.c)setCount(n,cnt(n)-1);persist();toast('Última saqueta desfeita');renderAll()};
+$('undoPack').onclick=()=>{const p=col().packs.pop();if(!p)return;for(const n of p.c)setCount(n,cnt(n)-1);checkDone();persist();toast('Última saqueta desfeita');renderAll()};
 function renderLog(){
- const el=document.getElementById('log');
- const last=S.packs.slice(-6).reverse();
- el.innerHTML=last.length?last.map(p=>{const d=new Date(p.t);return `<div>${d.toLocaleDateString('pt-PT')} ${d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} · ${p.c.map(pad).join(' ')}</div>`}).join(''):'Nenhuma saqueta registada.';
- document.getElementById('undoPack').disabled=!S.packs.length;
+ const last=col().packs.slice(-6).reverse();
+ $('log').innerHTML=last.length?last.map(p=>{const d=new Date(p.t);return `<div>${d.toLocaleDateString('pt-PT')} ${d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} · ${p.c.map(n=>pad(n)).join(' ')}</div>`}).join(''):'Nenhuma saqueta registada.';
+ $('undoPack').disabled=!col().packs.length;
 }
 
-// ---------- trocas ----------
+// ================= trocas =================
 const dupTxt=()=>dups().map(n=>cnt(n)>2?`${n}(x${cnt(n)-1})`:String(n)).join(', ');
 const missTxt=()=>missing().join(', ');
 function renderTrade(){
  const d=dups(),m=missing();
- document.getElementById('dupN').textContent=`(${d.length} diferentes, ${totals().dup} no total)`;
- document.getElementById('missN').textContent=`(${m.length})`;
- document.getElementById('dupList').innerHTML=d.length?d.map(n=>cnt(n)>2?`<b>${pad(n)}</b>×${cnt(n)-1}`:pad(n)).join(' '):'<span class="hint">Ainda sem repetidos.</span>';
- document.getElementById('missList').innerHTML=m.length?m.map(n=>C[n].rare?`<b>${pad(n)}</b>`:pad(n)).join(' '):'<span class="hint">Não falta nada. Caderneta completa!</span>';
+ $('dupN').textContent=`(${d.length} diferentes, ${totals().dup} no total)`;
+ $('missN').textContent=`(${m.length})`;
+ $('dupList').innerHTML=d.length?d.map(n=>cnt(n)>2?`<b>${pad(n)}</b>×${cnt(n)-1}`:pad(n)).join(' '):'<span class="hint">Ainda sem repetidos.</span>';
+ $('missList').innerHTML=!M.N?'<span class="hint">Indica primeiro o número de cromos.</span>':m.length?m.map(n=>M.C[n].rare?`<b>${pad(n)}</b>`:pad(n)).join(' '):'<span class="hint">Não falta nada. Caderneta completa!</span>';
  renderMatch();
 }
 let give=new Set(),get=new Set(),lastKey='';
 function renderMatch(){
- const fd=[...new Set(parseNums(document.getElementById('fDup').value))],fm=[...new Set(parseNums(document.getElementById('fMiss').value))];
- const el=document.getElementById('match');
- if(!fd.length&&!fm.length){el.innerHTML='';return}
+ const fd=[...new Set(parseNums($('fDup').value))],fm=[...new Set(parseNums($('fMiss').value))];
+ if(!fd.length&&!fm.length){$('match').innerHTML='';return}
  const canGet=fd.filter(n=>!cnt(n)),canGive=fm.filter(n=>cnt(n)>1);
  const key=canGet.join()+'|'+canGive.join();
  if(key!=lastKey){get=new Set(canGet);give=new Set(canGive);lastKey=key}
  const sel=(arr,set,w)=>arr.length?`<div class="sel">${arr.map(n=>`<button data-w="${w}" data-n="${n}" aria-pressed="${set.has(n)}">${pad(n)}</button>`).join('')}</div>`:'<p class="hint">Nenhum.</p>';
- el.innerHTML=`<h3 style="margin-top:14px">Ele tem e faltam-te (${canGet.length})</h3>${sel(canGet,get,'get')}`+
+ $('match').innerHTML=`<h3 style="margin-top:14px">Ele tem e faltam-te (${canGet.length})</h3>${sel(canGet,get,'get')}`+
   (fm.length?`<h3>Tens repetido e falta-lhe (${canGive.length})</h3>${sel(canGive,give,'give')}`:'')+
   `<p class="hint">Toca para escolher. Troca justa: ${Math.min(canGet.length,canGive.length)} por ${Math.min(canGet.length,canGive.length)}.</p>
   <div class="row"><button class="btn" id="doTrade" ${get.size||give.size?'':'disabled'}>Registar troca (recebo ${get.size}, dou ${give.size})</button></div>`;
 }
-document.getElementById('match').addEventListener('click',e=>{
+$('match').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.id=='doTrade'){for(const n of get)setCount(n,cnt(n)+1);for(const n of give)setCount(n,cnt(n)-1);persist();toast(`Troca registada: +${get.size} / −${give.size}`);document.getElementById('fDup').value='';document.getElementById('fMiss').value='';lastKey='';renderAll();return}
+ if(b.id=='doTrade'){for(const n of get)setCount(n,cnt(n)+1);for(const n of give)setCount(n,cnt(n)-1);checkDone();persist();toast(`Troca registada: +${get.size} / −${give.size}`);$('fDup').value='';$('fMiss').value='';lastKey='';renderAll();return}
  const n=+b.dataset.n,set=b.dataset.w=='get'?get:give;set.has(n)?set.delete(n):set.add(n);renderMatch();
 });
-document.getElementById('fDup').addEventListener('input',renderMatch);
-document.getElementById('fMiss').addEventListener('input',renderMatch);
+$('fDup').addEventListener('input',renderMatch);
+$('fMiss').addEventListener('input',renderMatch);
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast('Não deu para copiar. Seleciona o texto à mão.')}}
-document.getElementById('cpDup').onclick=()=>copy('Repetidos ('+dups().length+'): '+dupTxt(),'Repetidos copiados');
-document.getElementById('cpMiss').onclick=()=>copy('Faltam-me ('+missing().length+'): '+missTxt(),'Faltas copiadas');
-document.getElementById('cpBoth').onclick=()=>copy('Caderneta Escolas de Futebol 26/27\nRepetidos: '+dupTxt()+'\nFaltam-me: '+missTxt(),'Listas copiadas');
+$('cpDup').onclick=()=>copy(col().name+'\nRepetidos ('+dups().length+'): '+dupTxt(),'Repetidos copiados');
+$('cpMiss').onclick=()=>copy(col().name+'\nFaltam-me ('+missing().length+'): '+missTxt(),'Faltas copiadas');
+$('cpBoth').onclick=()=>copy(col().name+'\nRepetidos: '+dupTxt()+'\nFaltam-me: '+missTxt(),'Listas copiadas');
 
-// ---------- estatísticas ----------
+// ================= estatísticas =================
 function H(m){let s=0;for(let k=1;k<=m;k++)s+=1/k;return s}
 function renderStats(){
- const t=totals(),drawn=S.packs.reduce((a,p)=>a+p.c.length,0);
- const fromPacks=S.packs.length?drawn:0;
- let newIn=0;{const seen=new Set();for(const p of S.packs)for(const n of p.c){if(!seen.has(n))newIn++;seen.add(n)}}
- const rH=GROUPS.filter(g=>g.rare).reduce((a,g)=>{for(let n=g.from;n<=g.to;n++)if(cnt(n))a++;return a},0);
- const st=[[t.have,'colados'],[t.miss,'faltam'],[t.dup,'repetidos para trocar'],[rH+'/20','raros'],[S.packs.length,'saquetas abertas'],[fromPacks?Math.round((fromPacks-newIn)/fromPacks*100)+'%':'–','saíram repetidos']];
- document.getElementById('kstats').innerHTML=st.map(([v,l])=>`<div class="stat"><div class="big">${v}</div><div>${l}</div></div>`).join('');
- const rows=GROUPS.filter(g=>!g.rare).map(g=>{let h=0;for(let n=g.from;n<=g.to;n++)if(cnt(n))h++;const tot=g.to-g.from+1;return{g,h,tot,m:tot-h}}).sort((a,b)=>b.m-a.m||a.h/a.tot-b.h/b.tot);
- document.getElementById('byT').innerHTML=rows.map(r=>`<div class="br ${r.m?'':'done'}"><span>${esc(r.g.title)}</span><span class="tr"><i style="width:${r.h/r.tot*100}%"></i></span><span class="v">${r.m?'faltam '+r.m:'✓'}</span></div>`).join('');
- document.getElementById('rares').innerHTML=GROUPS.filter(g=>g.rare).map(g=>{const items=[];for(let n=g.from;n<=g.to;n++){const c=C[n];items.push(`<div class="br ${cnt(n)?'done':''}" style="grid-template-columns:3em minmax(0,1fr) 4.5em"><b>${pad(n)}</b><span>${esc(c.cat)}${c.name?' · '+esc(c.name):c.guess?` <span class="hint">· palpite: ${esc(c.guess)}</span>`:''}</span><span class="v">${cnt(n)?'✓':'falta'}</span></div>`)}return `<p style="margin:10px 0 2px"><b>${esc(g.title)}</b></p>`+items.join('')}).join('')+'<p class="hint">Os palpites são o melhor valor visível nos cromos de cada grupo. Quem ainda não tem cromo colado pode ganhar.</p>';
+ const c=col(),t=totals(),drawn=c.packs.reduce((a,p)=>a+p.c.length,0);
+ let newIn=0;{const seen=new Set();for(const p of c.packs)for(const n of p.c){if(!seen.has(n))newIn++;seen.add(n)}}
+ const st=[[t.have,'colados'],[t.miss,'faltam'],[t.dup,'repetidos para trocar']];
+ if(M.rare){const rg=M.G.filter(g=>g.rare);let rH=0,rT=0;for(const g of rg)for(let n=g.from;n<=g.to;n++){rT++;if(cnt(n))rH++}st.push([rH+'/'+rT,'raros'])}
+ st.push([c.packs.length,'saquetas abertas'],[drawn?Math.round((drawn-newIn)/drawn*100)+'%':'–','saíram repetidos']);
+ $('kstats').innerHTML=st.map(([v,l])=>`<div class="stat"><div class="big">${v}</div><div>${l}</div></div>`).join('');
+ $('byTHint').textContent=(M.sec=='Turmas'?'Turmas':'Blocos de números')+' ordenados pelo que falta.';
+ const rows=M.G.filter(g=>!g.rare).map(g=>{let h=0;for(let n=g.from;n<=g.to;n++)if(cnt(n))h++;const tot=g.to-g.from+1;return{g,h,tot,m:tot-h}}).sort((a,b)=>b.m-a.m||a.h/a.tot-b.h/b.tot);
+ $('byT').innerHTML=rows.length?rows.map(r=>`<div class="br ${r.m?'':'done'}"><span>${esc(r.g.title)}</span><span class="tr"><i style="width:${r.h/r.tot*100}%"></i></span><span class="v">${r.m?'faltam '+r.m:'✓'}</span></div>`).join(''):'<p class="hint">Indica primeiro o número de cromos.</p>';
+ $('raresPanel').hidden=!M.rare;
+ if(M.rare)$('rares').innerHTML=M.G.filter(g=>g.rare).map(g=>{const items=[];for(let n=g.from;n<=g.to;n++){const x=M.C[n];items.push(`<div class="br ${cnt(n)?'done':''}" style="grid-template-columns:3em minmax(0,1fr) 4.5em"><b>${pad(n)}</b><span>${esc(x.cat)}${x.name?' · '+esc(x.name):x.guess?` <span class="hint">· palpite: ${esc(x.guess)}</span>`:''}</span><span class="v">${cnt(n)?'✓':'falta'}</span></div>`)}return `<p style="margin:10px 0 2px"><b>${esc(g.title)}</b></p>`+items.join('')}).join('')+'<p class="hint">Os palpites são o melhor valor visível nos cromos de cada grupo. Quem ainda não tem cromo colado pode ganhar.</p>';
  const top=dups().sort((a,b)=>cnt(b)-cnt(a)).slice(0,8);
- document.getElementById('topDup').innerHTML=top.length?top.map(n=>`<div class="br" style="grid-template-columns:3em minmax(0,1fr) 4.5em"><b>${pad(n)}</b><span>${esc(label(C[n]))}</span><span class="v">×${cnt(n)}</span></div>`).join(''):'<p class="hint">Ainda sem repetidos.</p>';
- const ps=Math.max(1,+document.getElementById('ps').value||5);S.packSize=ps;
- const m=t.miss;
- if(!m){document.getElementById('est').innerHTML='<p><b>Caderneta completa!</b> Corre ao quiosque, os 3 primeiros ganham prémio.</p>'}else{
-  const draws=N*H(m),packs=Math.ceil(draws/ps),last10=m>10?Math.ceil(N*H(10)/ps):packs;
-  document.getElementById('est').innerHTML=`<p>Só com saquetas, sem trocas, seriam cerca de <b>${packs} saquetas</b> (${Math.round(draws)} cromos). Os últimos ${Math.min(10,m)} sozinhos custam ~${last10} saquetas.</p><p class="hint">Estimativa matemática (problema do colecionador), assumindo que todos os cromos saem com a mesma frequência. Os raros saem menos, por isso na prática é mais. Trocar é o que faz a diferença no fim.</p>`;
- }
+ $('topDup').innerHTML=top.length?top.map(n=>`<div class="br" style="grid-template-columns:3em minmax(0,1fr) 4.5em"><b>${pad(n)}</b><span>${esc(label(M.C[n])||'Cromo '+pad(n))}</span><span class="v">×${cnt(n)}</span></div>`).join(''):'<p class="hint">Ainda sem repetidos.</p>';
+ $('ps').value=c.packSize||5;
+ const ps=Math.max(1,c.packSize||5),m=t.miss;
+ if(!t.N)$('est').innerHTML='<p class="hint">Indica primeiro o número de cromos.</p>';
+ else if(!m)$('est').innerHTML='<p><b>Caderneta completa!</b></p>';
+ else{const draws=t.N*H(m),packs=Math.ceil(draws/ps),last10=m>10?Math.ceil(t.N*H(10)/ps):packs;
+  $('est').innerHTML=`<p>Só com saquetas, sem trocas, seriam cerca de <b>${packs} saquetas</b> (${Math.round(draws)} cromos). Os últimos ${Math.min(10,m)} sozinhos custam ~${last10} saquetas.</p><p class="hint">Estimativa matemática (problema do colecionador), assumindo que todos os cromos saem com a mesma frequência. Os raros saem menos, por isso na prática é mais. Trocar é o que faz a diferença no fim.</p>`}
 }
-document.getElementById('ps').addEventListener('change',()=>{persist();renderStats()});
+$('ps').addEventListener('change',()=>{col().packSize=Math.max(1,Math.min(20,+$('ps').value||5));persist();renderStats()});
 
-// ---------- backup ----------
-const bk=document.getElementById('bk'),bkMsg=document.getElementById('bkMsg');
-const exportCode=()=>JSON.stringify({v:1,counts:S.counts,packs:S.packs,packSize:S.packSize,seeded:1});
-document.getElementById('bkCopy').onclick=()=>{bk.value=exportCode();copy(bk.value,'Código copiado')};
-document.getElementById('bkLoad').onclick=()=>{try{const r=JSON.parse(bk.value);if(!r.counts)throw 0;S.counts=r.counts;S.packs=r.packs||[];S.packSize=r.packSize||5;S.seeded=1;persist();renderAll();bkMsg.textContent='Reposto.'}catch(e){bkMsg.textContent='Código inválido.'}};
+// ================= cópia de segurança =================
+$('bkCopy').onclick=()=>{$('bk').value=JSON.stringify(S);copy($('bk').value,'Código copiado')};
+$('bkLoad').onclick=()=>{try{const r=JSON.parse($('bk').value);if(!r.counts&&!r.cols)throw 0;S=normalize(JSON.parse(JSON.stringify(r)));for(const c of Object.values(S.cols))if(c.kind=='ef')c.seeded=1;persist();switchCol(S.active);$('bkMsg').textContent='Reposto.'}catch(e){$('bkMsg').textContent='Código inválido.'}};
 let resetArm=0;
-document.getElementById('reset').onclick=e=>{if(!resetArm){resetArm=1;e.target.textContent='Tens a certeza? Toca outra vez';setTimeout(()=>{resetArm=0;e.target.textContent='Apagar tudo'},4000);return}S.counts={};S.packs=[];S.seeded=1;persist();renderAll();bkMsg.textContent='Tudo apagado.';resetArm=0;e.target.textContent='Apagar tudo'};
+$('reset').onclick=e=>{if(!resetArm){resetArm=1;e.target.textContent='Limpa todos os cromos desta caderneta. Toca outra vez';setTimeout(()=>{resetArm=0;e.target.textContent='Limpar esta caderneta'},4000);return}const c=col();c.counts={};c.packs=[];delete c.doneAt;persist();renderAll();$('bkMsg').textContent='Caderneta limpa.';resetArm=0;e.target.textContent='Limpar esta caderneta'};
 
-// ---------- geral ----------
-const toastEl=document.getElementById('toast');let tT;
-function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>toastEl.classList.remove('on'),1800)}
-function renderAll(){renderHead();renderAlbum();renderPend();renderLog();renderTrade();renderStats()}
-function show(v){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v==v);for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id=='v-'+v);if(location.hash!='#'+v)history.replaceState(null,'','#'+v)}
+// ================= geral =================
+let tT;
+function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),2000)}
+function renderAll(){renderHead();renderFilters();renderAlbum();renderDisp();renderPend();renderLog();renderTrade();renderStats();renderCols()}
+function switchCol(id){if(!S.cols[id])return;if(S.active!=id){S.active=id;persist()}buildModel();pend=[];typed='';$('q').value='';$('fDup').value='';$('fMiss').value='';lastKey='';renderAll()}
+const VIEWS=['cols','album','pack','trade','stats'];
+function show(v){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v==v);for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id=='v-'+v);if(location.hash!='#'+v)history.replaceState(null,'','#'+v);if(v=='cols')renderCols();window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
-const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))show(h);
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['album','pack','trade','stats'].includes(h))show(h)});
-document.getElementById('ps').value=S.packSize||5;
-if(seedFromPhotos())persist(false);
-renderDisp();renderAll();
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h))show(h)});
 
-// ---------- app offline ----------
+if(seedFromPhotos())persist(false);
+buildModel();fillForm(null);renderAll();
+{const h=location.hash.slice(1);if(VIEWS.includes(h))show(h)}
+
+// ================= app offline =================
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!location.hostname.endsWith('claude.ai')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
-// ---------- sincronizar com a conta (quando disponível) ----------
+// ================= sincronizar com a conta (quando disponível) =================
 if(window.claude&&claude.use){(async()=>{try{
  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
  if(!d||!u)return;
  const id=await u.id();if(!id)return;
  db=d;docRef=db.doc('data/users/'+id+'/caderneta');
- const timer=setTimeout(()=>syncMsg('Guardado neste aparelho'),10000);
- const snap=await docRef.get();clearTimeout(timer);
- if(snap.exists){const r=snap.data();if((r.updatedAt||0)>(S.updatedAt||0)){S=Object.assign({counts:{},packs:[],packSize:5},JSON.parse(JSON.stringify(r)));if(seedFromPhotos())persist();else persist(false);document.getElementById('ps').value=S.packSize||5;renderAll()}else if((r.updatedAt||0)<(S.updatedAt||0)){persist()}}
- else if(!snap.metadata||snap.metadata.fromCache===false){persist()}
+ const snap=await docRef.get();
+ if(snap.exists){const r=snap.data();
+  if((r.updatedAt||0)>(S.updatedAt||0)){S=normalize(JSON.parse(JSON.stringify(r)));if(seedFromPhotos())persist();else persist(false);switchCol(S.active)}
+  else if((r.updatedAt||0)<(S.updatedAt||0))persist()}
+ else if(!snap.metadata||snap.metadata.fromCache===false)persist();
  syncMsg('Guardado na tua conta');
 }catch(e){syncMsg('Guardado neste aparelho')}})()}
 }
