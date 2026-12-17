@@ -112,7 +112,15 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:20px}
 .col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .col.cur{border:2px solid var(--red)}
-.col h3{font-size:22px}
+.col{border-top:8px solid var(--cc,var(--red))}
+.col h3{font-size:22px;color:var(--cc2,var(--ink))}
+.col .tr i{background:var(--cc,var(--red))!important}
+.col.full .tr i{background:var(--ok)!important}
+.col.cur{border-color:var(--cc,var(--red))}
+.col .row .btn:not(.ghost){background:var(--cc,var(--red))}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
 .col .meta{color:var(--mute);font-size:14px;font-weight:600}
 .col .tr{height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
 .col .tr i{display:block;height:100%;background:var(--red)}
@@ -162,6 +170,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="fld"><label for="fTotal"><b>Número de cromos</b></label><input id="fTotal" type="number" min="1" max="2000" inputmode="numeric" placeholder="ex: 480"></div>
   <div class="fld"><label for="fNames"><b>Nomes dos cromos</b> (opcional)</label>
    <textarea id="fNames" placeholder="Um por linha, por ordem. Ou com número: 12 Di María"></textarea></div>
+  <div class="fld"><b>Cor</b><div class="sw" id="fColor" role="group" aria-label="Cor da caderneta"></div></div>
   <label class="chk" id="fDoneRow"><input type="checkbox" id="fDone"> Já está completa</label>
   <div class="row">
    <button class="btn" id="fSave">Criar caderneta</button>
@@ -329,6 +338,7 @@ const DEFAULTS=[
  ['liga2627','Liga Portugal 26/27',0,'',''],
  ['liga2526','Liga Portugal 25/26',0,'','']
 ];
+const PALETTE=[['#e30613','Vermelho'],['#1d4ed8','Azul'],['#0b1f4b','Azul-marinho'],['#0f7a3a','Verde'],['#9a6f00','Dourado'],['#6d28d9','Roxo'],['#c2410c','Laranja'],['#be185d','Rosa'],['#0f766e','Azul-petróleo'],['#262626','Preto']];
 const newCol=(id,name,total,kind='',sub='')=>({id,name,total,kind,sub,names:[],counts:{},packs:[],packSize:5,created:Date.now()});
 function normalize(r){
  let o={v:2,active:'ef2627',cols:{},order:[],defaults:0,updatedAt:0};
@@ -337,6 +347,8 @@ function normalize(r){
  if(!o.defaults){for(const [id,n,t,k,sub] of DEFAULTS)if(!o.cols[id]){o.cols[id]=newCol(id,n,t,k,sub);o.order.push(id)}o.defaults=1}
  // Totais pesquisados (17/12/2026): Liga 25/26 = 497 cromos, saquetas de 8; Ídolos 26/27 = 252 cartas base, saquetas de 6.
  if(!o.totals1){const T={liga2526:[497,8],idolos2627:[252,6]};for(const id in T){const c=o.cols[id];if(c&&!(c.total|0)){c.total=T[id][0];c.packSize=T[id][1]}}o.totals1=1}
+ // Cores: Escolas = vermelho das fotos da caderneta; as outras são escolhas da app (cores oficiais não confirmadas).
+ if(!o.colors1){const D={ef2627:'#e30613',idolos2627:'#9a6f00',liga2627:'#0b1f4b',liga2526:'#1d4ed8'};let i=0;for(const id in o.cols){const c=o.cols[id];if(!c.color)c.color=D[id]||PALETTE[(i++)%PALETTE.length][0]}o.colors1=1}
  // Liga 25/26 (17/12/2026): só falta o 454.
  if(!o.liga2526seed){const c=o.cols.liga2526;if(c){const N=c.total|0||497;for(let n=1;n<=N;n++)if(n!=454&&!(c.counts[n]|0))c.counts[n]=1}o.liga2526seed=1}
  o.order=o.order.filter(id=>o.cols[id]);for(const id in o.cols)if(!o.order.includes(id))o.order.push(id);
@@ -368,23 +380,28 @@ const parseNums=t=>(t.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=M.N);
 function checkDone(){const c=col(),t=totalsOf(c);if(t.N&&t.miss==0&&!c.doneAt){c.doneAt=Date.now();toast('Caderneta completa! Passou para as Completas.')}else if(t.miss>0&&c.doneAt)delete c.doneAt}
 
 // ================= cabeçalho =================
+function applyColor(x){const r=document.documentElement.style;r.setProperty('--red',x);r.setProperty('--red2',`light-dark(${x}, color-mix(in srgb, ${x} 50%, white))`);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=x}
 function renderHead(){
  const c=col(),t=totals();
  $('hTitle').textContent=c.name;
  $('hSub').textContent=c.sub||(t.N?t.N+' cromos':'Falta indicar o número de cromos');
  $('sc').textContent=t.have+'/'+t.N;
- $('pc').textContent=(t.N?Math.round(t.have/t.N*100):0)+'% completa';
+ $('pc').textContent=(t.N?Math.floor(t.have/t.N*100):0)+'% completa';
  $('bar').style.width=(t.N?t.have/t.N*100:0)+'%';
  $('kpis').innerHTML=`<span class="kpi"><b>${t.miss}</b>faltam</span><span class="kpi"><b>${t.dup}</b>repetidos</span><span class="kpi"><b>${c.packs.length}</b>saquetas</span>`;
  document.title=c.name+' · Cromos';
+ applyColor(c.color||'#e30613');
 }
 
 // ================= cadernetas =================
-let editing=null;
+let editing=null,pickColor='#e30613';
+function renderSwatches(){$('fColor').innerHTML=PALETTE.map(([x,n])=>`<button type="button" data-c="${x}" style="background:${x}" aria-label="${n}" aria-pressed="${x==pickColor}"></button>`).join('')}
+$('fColor').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;pickColor=b.dataset.c;renderSwatches()});
 function colCard(c){
  const t=totalsOf(c),full=t.N&&!t.miss,cur=c.id==S.active;
  const meta=!t.N?'Falta indicar o número de cromos':full?`${t.N} cromos · completa${c.doneAt?' em '+new Date(c.doneAt).toLocaleDateString('pt-PT'):''}${t.dup?' · '+t.dup+' repetidos':''}`:`${t.have}/${t.N} · faltam ${t.miss} · ${t.dup} repetidos`;
- return `<div class="col ${cur?'cur':''} ${full?'full':''}"><h3>${esc(c.name)}</h3><div class="meta">${esc(meta)}</div><div class="tr"><i style="width:${t.N?t.have/t.N*100:0}%"></i></div><div class="row"><button class="btn" data-open="${esc(c.id)}">${cur?'Aberta':'Abrir'}</button><button class="btn ghost" data-edit="${esc(c.id)}">Editar</button></div></div>`;
+ const cc=c.color||'#e30613';
+ return `<div class="col ${cur?'cur':''} ${full?'full':''}" style="--cc:${esc(cc)};--cc2:light-dark(${esc(cc)}, color-mix(in srgb, ${esc(cc)} 50%, white))"><h3>${esc(c.name)}</h3><div class="meta">${esc(meta)}</div><div class="tr"><i style="width:${t.N?t.have/t.N*100:0}%"></i></div><div class="row"><button class="btn" data-open="${esc(c.id)}">${cur?'Aberta':'Abrir'}</button><button class="btn ghost" data-edit="${esc(c.id)}">Editar</button></div></div>`;
 }
 function renderCols(){
  const list=S.order.map(id=>S.cols[id]);
@@ -402,6 +419,7 @@ function fillForm(c){
  $('fTotal').disabled=ef;$('fNames').disabled=ef;
  $('fNames').value=c&&c.names&&c.names.some(Boolean)?c.names.map((x,i)=>x?(i+1)+' '+x:'').filter(Boolean).join('\n'):'';
  $('fDone').checked=false;
+ pickColor=c&&c.color||PALETTE[(S.order.length)%PALETTE.length][0];renderSwatches();
  $('fDoneRow').lastChild.textContent=c?' Marcar todos como colados':' Já está completa';
  $('fSave').textContent=c?'Guardar alterações':'Criar caderneta';
  $('fCancel').hidden=!c;$('fDel').hidden=!c;delArm=0;$('fDel').textContent='Apagar caderneta';
@@ -428,6 +446,7 @@ $('fSave').onclick=()=>{
  if(!c){let id='c'+Date.now().toString(36);target=newCol(id,name,total);S.cols[id]=target;S.order.push(id)}
  else{target.name=name;if(!ef){target.total=total;for(const k in target.counts)if(+k>total)delete target.counts[k]}}
  if(!ef){const nm=parseNames($('fNames').value,total);target.names=nm}
+ target.color=pickColor;
  if($('fDone').checked){for(let n=1;n<=total;n++)if(!(target.counts[n]|0))target.counts[n]=1;if(!target.doneAt)target.doneAt=Date.now()}
  const wasNew=!c;
  persist();
