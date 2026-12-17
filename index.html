@@ -335,6 +335,8 @@ function normalize(r){
  if(r&&r.cols){o=Object.assign(o,r)}
  else if(r&&r.counts){const c=newCol('ef2627',DEFAULTS[0][1],240,'ef',DEFAULTS[0][4]);c.counts=r.counts;c.packs=r.packs||[];c.packSize=r.packSize||5;c.seeded=r.seeded;o.cols.ef2627=c;o.order=['ef2627'];o.updatedAt=r.updatedAt||0}
  if(!o.defaults){for(const [id,n,t,k,sub] of DEFAULTS)if(!o.cols[id]){o.cols[id]=newCol(id,n,t,k,sub);o.order.push(id)}o.defaults=1}
+ // Totais pesquisados (17/12/2026): Liga 25/26 = 497 cromos, saquetas de 8; Ídolos 26/27 = 252 cartas base, saquetas de 6.
+ if(!o.totals1){const T={liga2526:[497,8],idolos2627:[252,6]};for(const id in T){const c=o.cols[id];if(c&&!(c.total|0)){c.total=T[id][0];c.packSize=T[id][1]}}o.totals1=1}
  o.order=o.order.filter(id=>o.cols[id]);for(const id in o.cols)if(!o.order.includes(id))o.order.push(id);
  if(!o.cols[o.active])o.active=o.order[0];
  return o;
