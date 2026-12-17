@@ -134,7 +134,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .col .row .btn{flex:1;min-height:44px;padding:8px 12px}
 .sec{font-size:26px;color:var(--red2);border-bottom:3px solid var(--red);padding-bottom:6px;margin:6px 0 12px}
 .fld{display:grid;gap:4px;margin-bottom:12px}
-.fld input[type=text],.fld input[type=number]{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px;min-height:44px}
+.fld input[type=text],.fld input[type=number],.fld input[type=email],.fld input[type=password]{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font-size:16px;min-height:44px}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
 .chk input{width:22px;height:22px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -217,6 +217,19 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 <div class="view" id="v-pack">
  <div class="pack">
+  <div class="panel" id="openedP">
+   <h3>Saquetas abertas</h3>
+   <div class="row" style="align-items:center;gap:12px">
+    <button class="btn ghost" id="opMinus" aria-label="Menos uma saqueta" style="min-width:56px;font-size:22px">−</button>
+    <div style="text-align:center;min-width:80px"><div class="big" id="opN" style="font-size:44px;line-height:1">0</div><small id="opSub"></small></div>
+    <button class="btn" id="opPlus" aria-label="Mais uma saqueta" style="min-width:56px;font-size:22px">+</button>
+   </div>
+   <div class="row" style="margin-top:12px;gap:12px;flex-wrap:wrap">
+    <div class="fld" style="flex:1 1 140px"><label for="opSet"><b>Já abri ao todo</b></label><input id="opSet" type="number" min="0" max="9999" inputmode="numeric" placeholder="ex: 40"></div>
+    <div class="fld" style="flex:1 1 140px"><label for="opPrice"><b>Preço por saqueta (€)</b></label><input id="opPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="ex: 1,20"></div>
+   </div>
+   <p class="hint" id="opCost"></p>
+  </div>
   <div class="panel">
    <h3>Abrir saqueta</h3>
    <p class="hint">Escreve o número de cada cromo e carrega em Juntar. No fim, Guardar saqueta.</p>
@@ -460,7 +473,7 @@ function renderHead(){
  $('sc').textContent=t.have+'/'+t.N;
  $('pc').textContent=(t.N?Math.floor(t.have/t.N*100):0)+'% completa';
  $('bar').style.width=(t.N?t.have/t.N*100:0)+'%';
- $('kpis').innerHTML=`<span class="kpi"><b>${t.miss}</b>faltam</span><span class="kpi"><b>${t.dup}</b>repetidos</span><span class="kpi"><b>${c.packs.length}</b>saquetas</span>`;
+ $('kpis').innerHTML=`<span class="kpi"><b>${t.miss}</b>faltam</span><span class="kpi"><b>${t.dup}</b>repetidos</span><span class="kpi"><b>${opened(c)}</b>saquetas</span>`;
  document.title=c.name+' · Cromos';
  applyColor(c.color||'#e30613');
 }
@@ -602,6 +615,17 @@ $('mPlus').onclick=()=>{mode=1;$('mPlus').setAttribute('aria-pressed',true);$('m
 $('mMinus').onclick=()=>{mode=-1;$('mMinus').setAttribute('aria-pressed',true);$('mPlus').setAttribute('aria-pressed',false)};
 
 // ================= saqueta =================
+const opened=c=>(c.opened|0)+c.packs.length;
+const eur=v=>v.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
+function renderOpened(){const c=col(),n=opened(c);$('opN').textContent=n;$('opSub').textContent=c.packs.length?`${c.packs.length} registada${c.packs.length>1?'s':''} na app`:'';
+ if(document.activeElement!==$('opSet'))$('opSet').value=n||'';if(document.activeElement!==$('opPrice'))$('opPrice').value=c.price?String(c.price).replace('.',','):'';
+ $('opCost').textContent=c.price&&n?`Gasto até agora: ${eur(n*c.price)}`+(totals().have?` · cerca de ${eur(n*c.price/totals().have)} por cromo diferente`:''):''}
+function setOpened(n){const c=col();n=Math.max(c.packs.length,Math.floor(n)||0);c.opened=n-c.packs.length;if(!c.opened)delete c.opened;persist();renderOpened();renderHead()}
+$('opPlus').onclick=()=>setOpened(opened(col())+1);
+$('opMinus').onclick=()=>{const c=col();if(opened(c)<=c.packs.length){toast(c.packs.length?'As saquetas registadas tiram-se em «Desfazer a última»':'Já está a zero');return}setOpened(opened(c)-1)};
+$('opSet').addEventListener('change',e=>setOpened(+e.target.value));
+$('opPrice').addEventListener('change',e=>{const c=col(),v=Math.round((+String(e.target.value).replace(',','.')||0)*100)/100;if(v>0)c.price=v;else delete c.price;persist();renderOpened()});
+
 let typed='',pend=[];
 $('keys').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','Juntar'].map(k=>`<button data-k="${k}" class="${k=='Juntar'?'add':''}" aria-label="${k=='⌫'?'Apagar':k}">${k}</button>`).join('');
 const maxLen=()=>String(M.N||999).length;
@@ -624,7 +648,7 @@ $('clearPack').onclick=()=>{pend=[];typed='';renderDisp();renderPend()};
 $('savePack').onclick=()=>{
  if(!pend.length)return;
  let nw=0;for(const n of pend){if(!cnt(n))nw++;setCount(n,cnt(n)+1)}
- const c=col();c.packs.push({t:Date.now(),c:pend.slice()});if(c.packs.length>400)c.packs.shift();
+ const c=col();c.packs.push({t:Date.now(),c:pend.slice()});if(c.packs.length>400){c.packs.shift();c.opened=(c.opened|0)+1}renderOpened();
  checkDone();persist();toast(`Saqueta guardada: ${nw} novo${nw==1?'':'s'}, ${pend.length-nw} repetido${pend.length-nw==1?'':'s'}`);
  pend=[];renderAll();
 };
@@ -678,7 +702,8 @@ function renderStats(){
  let newIn=0;{const seen=new Set();for(const p of c.packs)for(const n of p.c){if(!seen.has(n))newIn++;seen.add(n)}}
  const st=[[t.have,'colados'],[t.miss,'faltam'],[t.dup,'repetidos para trocar']];
  if(M.rare){const rg=M.G.filter(g=>g.rare);let rH=0,rT=0;for(const g of rg)for(let n=g.from;n<=g.to;n++){rT++;if(cnt(n))rH++}st.push([rH+'/'+rT,'raros'])}
- st.push([c.packs.length,'saquetas abertas'],[drawn?Math.round((drawn-newIn)/drawn*100)+'%':'–','saíram repetidos']);
+ st.push([opened(c),'saquetas abertas'],[drawn?Math.round((drawn-newIn)/drawn*100)+'%':'–','saíram repetidos']);
+ if(c.price&&opened(c))st.push([eur(opened(c)*c.price),'gastos em saquetas']);
  $('kstats').innerHTML=st.map(([v,l])=>`<div class="stat"><div class="big">${v}</div><div>${l}</div></div>`).join('');
  $('byTHint').textContent=(M.sec=='Turmas'?'Turmas ordenadas':M.sec=='Seleções'?'Seleções ordenadas':M.sec=='Blocos'?'Blocos de números ordenados':'Clubes e secções ordenados')+' pelo que falta.';
  const rows=M.G.filter(g=>!g.rare&&!g.x).map(g=>{let h=0;for(let n=g.from;n<=g.to;n++)if(cnt(n))h++;const tot=g.to-g.from+1;return{g,h,tot,m:tot-h}}).sort((a,b)=>b.m-a.m||a.h/a.tot-b.h/b.tot);
@@ -700,15 +725,15 @@ $('ps').addEventListener('change',()=>{col().packSize=Math.max(1,Math.min(20,+$(
 $('bkCopy').onclick=()=>{$('bk').value=JSON.stringify(S);copy($('bk').value,'Código copiado')};
 $('bkLoad').onclick=()=>{try{const r=JSON.parse($('bk').value);if(!r.counts&&!r.cols)throw 0;S=normalize(JSON.parse(JSON.stringify(r)));for(const c of Object.values(S.cols))if(c.kind=='ef')c.seeded=1;persist();switchCol(S.active);$('bkMsg').textContent='Reposto.'}catch(e){$('bkMsg').textContent='Código inválido.'}};
 let resetArm=0;
-$('reset').onclick=e=>{if(!resetArm){resetArm=1;e.target.textContent='Limpa todos os cromos desta caderneta. Toca outra vez';setTimeout(()=>{resetArm=0;e.target.textContent='Limpar esta caderneta'},4000);return}const c=col();c.counts={};c.packs=[];delete c.doneAt;persist();renderAll();$('bkMsg').textContent='Caderneta limpa.';resetArm=0;e.target.textContent='Limpar esta caderneta'};
+$('reset').onclick=e=>{if(!resetArm){resetArm=1;e.target.textContent='Limpa todos os cromos desta caderneta. Toca outra vez';setTimeout(()=>{resetArm=0;e.target.textContent='Limpar esta caderneta'},4000);return}const c=col();c.counts={};c.packs=[];delete c.opened;delete c.doneAt;persist();renderAll();$('bkMsg').textContent='Caderneta limpa.';resetArm=0;e.target.textContent='Limpar esta caderneta'};
 
 // ================= geral =================
 let tT;
 function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),2000)}
-function renderAll(){renderHead();renderFilters();renderJump();renderAlbum();renderDisp();renderPend();renderLog();renderTrade();renderStats();renderCols()}
+function renderAll(){renderHead();renderOpened();renderFilters();renderJump();renderAlbum();renderDisp();renderPend();renderLog();renderTrade();renderStats();renderCols()}
 function switchCol(id){if(!S.cols[id])return;if(S.active!=id){S.active=id;persist()}buildModel();pend=[];typed='';$('q').value='';$('fDup').value='';$('fMiss').value='';lastKey='';renderAll()}
 const VIEWS=['cols','album','pack','trade','stats'];
-function show(v){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v==v);for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id=='v-'+v);if(location.hash!='#'+v)history.replaceState(null,'','#'+v);if(v=='cols')renderCols();else if(v=='trade')renderTrade();else if(v=='stats')renderStats();else if(v=='pack'){renderDisp();renderPend();renderLog()}else if(v=='album'){renderJump();renderAlbum()}window.scrollTo(0,0)}
+function show(v){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v==v);for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id=='v-'+v);if(location.hash!='#'+v)history.replaceState(null,'','#'+v);if(v=='cols')renderCols();else if(v=='trade')renderTrade();else if(v=='stats')renderStats();else if(v=='pack'){renderOpened();renderDisp();renderPend();renderLog()}else if(v=='album'){renderJump();renderAlbum()}window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h))show(h)});
 
